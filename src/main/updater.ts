@@ -4,6 +4,7 @@ import { createWriteStream } from 'node:fs'
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { basename, dirname, join, relative, sep } from 'node:path'
+import type { Readable } from 'node:stream'
 import { finished } from 'node:stream/promises'
 import { app, net } from 'electron'
 import type { UpdateManifest, UpdateApplyRequest, UpdateApplyResult, UpdateStatus } from '../shared/update'
@@ -18,6 +19,9 @@ const ALLOWED_UPDATE_HOSTS: Record<string, true> = {
 const MAX_MANIFEST_BYTES = 64 * 1024
 const AUTO_CHECK_INTERVAL = 24 * 60 * 60 * 1000
 const BACKUP_MARKER = '.parallax-update-backup'
+
+// Electron documents IncomingMessage as a Node Readable, but its declarations omit the stream methods.
+type UpdateResponse = Electron.IncomingMessage & Readable
 
 interface ReadyRecord {
   manifest: UpdateManifest
@@ -321,49 +325,83 @@ export class UpdateManager {
     if (!this.applying) this.downloadController?.abort()
   }
 
-  private async fetchResource(url: string, timeoutMs: number, outerSignal?: AbortSignal) {
-    let current = assertUpdateUrl(url).href
-    for (let redirects = 0; redirects <= 5; redirects++) {
-      const controller = new AbortController()
-      const abort = () => controller.abort()
-      if (outerSignal?.aborted) controller.abort()
-      outerSignal?.addEventListener('abort', abort, { once: true })
-      const timer = setTimeout(() => controller.abort(), timeoutMs)
-      try {
-        const response = await net.fetch(current, {
-          redirect: 'manual',
-          cache: 'no-store',
-          signal: controller.signal,
-          headers: { Accept: 'application/octet-stream' },
-        })
-        if (![301, 302, 303, 307, 308].includes(response.status)) {
-          if (!response.ok) throw new Error(`更新服务器返回 HTTP ${response.status}。`)
-          return response
-        }
-        const location = response.headers.get('location')
-        if (!location) throw new Error('更新服务器返回了无目标重定向。')
-        current = assertUpdateUrl(new URL(location, current).href).href
-        await response.body?.cancel()
-      } finally {
+  private async fetchResource(url: string, timeoutMs: number, outerSignal?: AbortSignal): Promise<UpdateResponse> {
+    const initialUrl = assertUpdateUrl(url).href
+    return new Promise((resolve, reject) => {
+      let currentUrl = initialUrl
+      let redirects = 0
+      let settled = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const request = net.request({
+        url: initialUrl,
+        method: 'GET',
+        redirect: 'manual',
+        credentials: 'omit',
+        cache: 'no-store',
+        bypassCustomProtocolHandlers: true,
+        headers: { Accept: 'application/octet-stream' },
+      })
+      const cleanup = () => {
         clearTimeout(timer)
         outerSignal?.removeEventListener('abort', abort)
       }
-    }
-    throw new Error('更新下载重定向次数过多。')
+      const fail = (error: Error) => {
+        if (settled) return
+        settled = true
+        cleanup()
+        request.abort()
+        reject(error)
+      }
+      const abort = () => fail(new Error('更新请求已取消。'))
+
+      // Electron net.fetch cancels manual redirects instead of returning the 3xx response.
+      // ClientRequest exposes the redirect event, allowing each target to be checked synchronously.
+      request.on('redirect', (_statusCode, _method, redirectUrl) => {
+        try {
+          if (redirects >= 5) throw new Error('更新下载重定向次数过多。')
+          currentUrl = assertUpdateUrl(new URL(redirectUrl, currentUrl).href).href
+          redirects += 1
+          request.followRedirect()
+        } catch (error) {
+          fail(error instanceof Error ? error : new Error(String(error)))
+        }
+      })
+      request.once('error', fail)
+      request.once('response', (response) => {
+        const stream = response as UpdateResponse
+        if (settled) {
+          stream.destroy()
+          return
+        }
+        settled = true
+        cleanup()
+        if (stream.statusCode < 200 || stream.statusCode >= 300) {
+          stream.destroy()
+          reject(new Error(`更新服务器返回 HTTP ${stream.statusCode}。`))
+          return
+        }
+        resolve(stream)
+      })
+
+      if (outerSignal?.aborted) {
+        abort()
+        return
+      }
+      outerSignal?.addEventListener('abort', abort, { once: true })
+      timer = setTimeout(() => fail(new Error('更新请求超时。')), timeoutMs)
+      request.end()
+    })
   }
 
-  private async readLimitedText(response: Awaited<ReturnType<typeof net.fetch>>, limit: number): Promise<string> {
-    if (!response.body) throw new Error('更新服务器返回了空响应。')
-    const reader = response.body.getReader()
+  private async readLimitedText(response: UpdateResponse, limit: number): Promise<string> {
     const decoder = new TextDecoder()
     let text = ''
     let bytes = 0
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
+    for await (const chunk of response) {
+      const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
       bytes += value.byteLength
       if (bytes > limit) {
-        await reader.cancel()
+        response.destroy()
         throw new Error('更新清单过大。')
       }
       text += decoder.decode(value, { stream: true })
@@ -372,23 +410,20 @@ export class UpdateManager {
   }
 
   private async downloadResponse(
-    response: Awaited<ReturnType<typeof net.fetch>>,
+    response: UpdateResponse,
     manifest: UpdateManifest,
     signal: AbortSignal,
   ): Promise<void> {
-    if (!response.body) throw new Error('更新服务器返回了空文件。')
-    const reader = response.body.getReader()
     const output = createWriteStream(this.partialPath, { flags: 'wx' })
     const hash = createHash('sha256')
     let received = 0
     let lastProgress = 0
-    const cancelRead = () => void reader.cancel()
+    const cancelRead = () => response.destroy()
     signal.addEventListener('abort', cancelRead, { once: true })
     try {
-      for (;;) {
+      for await (const chunk of response) {
         if (signal.aborted) throw new Error('更新下载已取消。')
-        const { done, value } = await reader.read()
-        if (done) break
+        const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
         received += value.byteLength
         if (received > manifest.zipSize) throw new Error('更新文件超过清单声明的大小。')
         hash.update(value)
@@ -412,7 +447,7 @@ export class UpdateManager {
       await rename(this.partialPath, this.zipPath)
     } catch (error) {
       output.destroy()
-      await reader.cancel().catch(() => undefined)
+      response.destroy()
       throw error
     } finally {
       signal.removeEventListener('abort', cancelRead)
