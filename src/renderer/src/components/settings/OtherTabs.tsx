@@ -5,6 +5,7 @@ import { REPO_URL, bridge, openExternal, runtime } from '../../lib/platform'
 import type { Conversation, ProviderConfig, Session, Theme } from '../../lib/types'
 import { exportSnapshot, modelLabel, useStore } from '../../store'
 import { ModelPicker } from '../ModelPicker'
+import { AboutUpdatePanel } from '../UpdateCenter'
 import { Button, Logo, Segmented, SettingRow, Switch, cn, inputClass } from '../ui'
 
 export function FeaturesTab() {
@@ -181,11 +182,12 @@ export function AboutTab() {
           <div className="text-sm text-muted">版本 {__APP_VERSION__} · {runtime === 'desktop' ? `Windows 便携版（Electron ${bridge?.versions.electron}）` : '浏览器预览'}</div>
         </div>
       </div>
-      <p className="max-w-xl text-sm leading-relaxed text-muted">一次提问，多个独立的模型上下文。不包含账号、智能体、MCP、知识库、云同步、遥测和自动更新。</p>
+      <p className="max-w-xl text-sm leading-relaxed text-muted">一次提问，多个独立的模型上下文。不包含账号、智能体、MCP、知识库、云同步和遥测。</p>
       <p className="max-w-xl text-sm leading-relaxed text-muted">消息只会发送给你配置的服务商。API Key 保留在 Windows 主进程中，并与保存时的 Base URL 绑定。</p>
+      <AboutUpdatePanel />
       <div className="flex flex-wrap gap-2">
-        <LinkButton href={REPO_URL}>上游源码</LinkButton>
-        <LinkButton href={`${REPO_URL}/issues`}>报告上游问题</LinkButton>
+        <LinkButton href={REPO_URL}>项目源码</LinkButton>
+        <LinkButton href={`${REPO_URL}/issues`}>报告问题</LinkButton>
       </div>
     </div>
   )

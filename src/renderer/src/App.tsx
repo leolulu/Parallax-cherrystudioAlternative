@@ -4,6 +4,7 @@ import { NewCompareDialog } from './components/NewCompareDialog'
 import { SettingsDialog } from './components/settings/SettingsDialog'
 import { Sidebar } from './components/Sidebar'
 import { Logo } from './components/ui'
+import { UpdatePrompt } from './components/UpdateCenter'
 import { Workspace } from './components/Workspace'
 import { startDemo } from './lib/engine'
 import { useStore } from './store'
@@ -84,6 +85,7 @@ export default function App() {
       <SettingsDialog />
       <CompareDialog />
       <NewCompareDialog />
+      <UpdatePrompt />
     </div>
   )
 }

@@ -1,6 +1,8 @@
 // Types shared by the Electron main process, the preload script and the renderer.
 // The renderer reaches the network and the key store only through this bridge.
 
+import type { UpdateStatus } from './update'
+
 export interface AuthSpec {
   /** Provider whose saved API key should be attached to the request. */
   providerId: string
@@ -49,6 +51,13 @@ export interface ParallaxBridge {
     start(request: HttpRequest): Promise<void>
     abort(id: string): Promise<void>
     onEvent(listener: (event: HttpEvent) => void): () => void
+  }
+  update: {
+    getStatus(): Promise<UpdateStatus>
+    check(): Promise<UpdateStatus>
+    download(): Promise<UpdateStatus>
+    apply(): Promise<UpdateStatus>
+    onEvent(listener: (status: UpdateStatus) => void): () => void
   }
   openExternal(url: string): Promise<void>
 }

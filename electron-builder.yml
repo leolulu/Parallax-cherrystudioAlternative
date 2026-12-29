@@ -10,6 +10,9 @@ files:
   - dist/renderer/**
   - package.json
 asar: true
+extraResources:
+  - from: src/main/update-helper.ps1
+    to: update-helper.ps1
 artifactName: Parallax-${version}-win-x64.zip
 win:
   target:

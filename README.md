@@ -12,16 +12,29 @@
 - 支持剪贴板截图、PNG/JPEG/WebP/GIF 图片、PDF、DOCX、UTF-8 文本和源代码附件。
 - PDF 和 DOCX 均在本地提取文本；不含文本的扫描版 PDF 会明确报错，文档不会上传到第三方提取服务。
 - 支持流式 Markdown、代码高亮、LaTeX、本地演示模型，以及不含凭据的 JSON 导入和导出。
+- 支持正式版自动检查、后台下载、SHA-256 校验、重启更新和失败回滚，下载期间可正常对话。
 
-不包含账号体系、ChatGPT OAuth、Agent、MCP、知识库、模型间对话、后台 Web 服务、云同步、遥测或自动更新。
+不包含账号体系、ChatGPT OAuth、Agent、MCP、知识库、模型间对话、后台 Web 服务、云同步或遥测。
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/leolulu/Parallax-cherrystudioAlternative/releases) 下载 `Parallax-<version>-win-x64.zip` 和 `SHA256SUMS.txt`。每次推送到 `main` 分支都会自动发布一个独立的 `dev-<commit>` 预发布版本。
+从 [GitHub Releases](https://github.com/leolulu/Parallax-cherrystudioAlternative/releases) 下载 `Parallax-<version>-win-x64.zip` 和 `SHA256SUMS.txt`。每次推送到 `main` 分支都会自动分配 `vX.Y.Z` 语义版本并发布正式 Release。
 
 校验 ZIP 后完整解压，无需管理员权限，直接运行 `Parallax.exe`。请保留 EXE 同目录下的 DLL、`resources` 和 `locales` 等全部配套文件。
 
 源码仓库不保存应用程序、ZIP、依赖或运行数据等构建产物。
+
+## 正式版本与自动更新
+
+- 日常 main 提交自动递增修订号，例如 `v0.5.1`、`v0.5.2`；同一提交重跑会复用已有版本。
+- 主版本号和次版本号由 `package.json` 的版本基线控制，提高基线可切换到 `0.6.0` 等新的版本系列。
+- 每个 Release 包含 `update.json`，记录版本、固定 GitHub 下载地址、精确文件大小和 SHA-256；客户端只接受符合严格 schema 的正式版本清单。
+- 应用启动后自动检查更新，也可在“设置 → 关于”中手动检查。自动检查最多每 24 小时一次。
+- 用户点击“开始更新”后才在后台下载，聊天和其他功能可继续使用；下载、校验和解压全部完成后才提示重启。
+- 更新辅助进程在应用退出后切换目录，保留 `data` 和一份旧版本备份；新版本未成功启动时自动回滚。
+- 更新暂存和备份使用程序目录旁的专用隐藏目录，需要足够磁盘空间，不请求管理员权限。
+
+更新信任边界为固定仓库的 GitHub HTTPS Release，无需额外 Secret。清单和 ZIP 使用相同的发布来源，SHA-256 用于发现下载损坏和内容不一致，不提供独立签名保护。
 
 ## 从源码构建
 
@@ -85,8 +98,8 @@ src/shared/          主进程、预加载脚本与渲染进程共享的契约
 ## CI 与发布
 
 - 推送到 `main` 和提交 Pull Request 时，会在 Windows 环境运行依赖审计、测试和生产构建。
-- 手动运行 **Windows release** 工作流时，会构建 x64 ZIP，并将 ZIP 与 SHA-256 作为工作流 Artifact 上传，不发布 Release。
-- 每次推送到 `main` 都会构建并发布独立的 `dev-<commit>` 预发布，包含该提交对应的 ZIP 和 `SHA256SUMS.txt`。
-- Release 标签和标题根据提交 SHA 自动生成，无需手动打标签或递增版本号。
-- 重跑同一提交的发布工作流会更新该提交已有的 Release 资产，不会重复创建 Release。
+- 手动运行 **Windows release** 工作流时，会构建 x64 ZIP，并将 ZIP、SHA-256 和更新清单作为工作流 Artifact 上传，不发布 Release。
+- 每次推送到 `main` 都会构建并发布独立的 `vX.Y.Z` 正式 Release，包含 ZIP、`SHA256SUMS.txt` 和 `update.json`。
+- 修订号由发布工作流自动分配，无需手动打标签；主版本号和次版本号通过源码版本基线调整。
+- 重跑同一提交的发布工作流会复用该提交的语义版本并更新已有 Release 资产。
 - 发布任务使用内置 `GITHUB_TOKEN` 和 GitHub CLI，所有第三方 Actions 均固定到完整提交 SHA。

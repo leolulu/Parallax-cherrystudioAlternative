@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { HttpEvent, ParallaxBridge, SavedKeyInfo } from '../shared/bridge'
+import type { UpdateStatus } from '../shared/update'
 
 const bridge: ParallaxBridge = {
   runtime: 'desktop',
@@ -22,6 +23,19 @@ const bridge: ParallaxBridge = {
       ipcRenderer.on('http:event', handler)
       return () => {
         ipcRenderer.removeListener('http:event', handler)
+      }
+    },
+  },
+  update: {
+    getStatus: () => ipcRenderer.invoke('update:get-status') as Promise<UpdateStatus>,
+    check: () => ipcRenderer.invoke('update:check') as Promise<UpdateStatus>,
+    download: () => ipcRenderer.invoke('update:download') as Promise<UpdateStatus>,
+    apply: () => ipcRenderer.invoke('update:apply') as Promise<UpdateStatus>,
+    onEvent: (listener) => {
+      const handler = (_event: IpcRendererEvent, payload: UpdateStatus) => listener(payload)
+      ipcRenderer.on('update:event', handler)
+      return () => {
+        ipcRenderer.removeListener('update:event', handler)
       }
     },
   },

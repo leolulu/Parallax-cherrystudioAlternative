@@ -229,6 +229,7 @@ function conversationIsEmpty(state: Pick<AppState, 'sessions'>, conversation: Co
 // IndexedDB writes are batched while streaming and flushed before hiding/closing.
 let pending: { name: string; value: StorageValue<PersistedState> } | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
+const writes = new Set<Promise<void>>()
 
 export function flushPersist() {
   if (timer) {
@@ -238,7 +239,24 @@ export function flushPersist() {
   if (!pending) return
   const { name, value } = pending
   pending = null
-  idbSet(name, value).catch((err: unknown) => console.error('Could not save Parallax data', err))
+  const write = idbSet(name, value)
+  writes.add(write)
+  void write.then(
+    () => writes.delete(write),
+    (err: unknown) => {
+      writes.delete(write)
+      console.error('Could not save Parallax data', err)
+    },
+  )
+}
+
+/** Flush and await every queued or in-flight write before replacing app files. */
+export async function flushPersistForUpdate(): Promise<void> {
+  for (;;) {
+    flushPersist()
+    if (writes.size === 0) return
+    await Promise.all(Array.from(writes))
+  }
 }
 
 const storage: PersistStorage<PersistedState> = {

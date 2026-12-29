@@ -15,6 +15,7 @@ import {
 } from 'electron'
 import type { HttpEvent, HttpRequest } from '../shared/bridge'
 import { KeyStore, prepareUpstream, type Sealed } from './backend'
+import { UpdateManager } from './updater'
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 const REPO_URL = 'https://github.com/leolulu/Parallax-cherrystudioAlternative'
@@ -29,6 +30,7 @@ app.setPath('sessionData', join(dataDir, 'session'))
 app.setPath('cache', join(dataDir, 'cache'))
 
 let keys: KeyStore
+let updates: UpdateManager
 let mainWindow: BrowserWindow | null = null
 
 function seal(plain: string): Sealed {
@@ -85,6 +87,11 @@ function registerIpc() {
   handle('http:abort', (_event, id: string) => {
     inflight.get(id)?.abort()
   })
+
+  handle('update:get-status', () => updates.getStatus())
+  handle('update:check', () => updates.check())
+  handle('update:download', () => updates.download())
+  handle('update:apply', () => updates.apply())
 
   handle('shell:openExternal', (_event, url: string) => openExternalSafe(url))
 }
@@ -163,6 +170,7 @@ function createWindow() {
   win.once('ready-to-show', () => {
     if (!process.env.PARALLAX_HIDDEN) win.show()
   })
+  win.webContents.once('did-finish-load', () => void updates.acknowledgeSuccessfulLaunch())
 
   // Links in model output open in the user's browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -232,13 +240,22 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('io.github.leolulu.parallax')
     keys = new KeyStore(join(dataDir, 'api-keys.json'), seal, unseal)
     await keys.load()
+    updates = new UpdateManager({
+      currentVersion: app.getVersion(),
+      onStatus: (status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:event', status)
+      },
+    })
     registerIpc()
     buildMenu()
     createWindow()
+    void updates.initialize()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
   })
+
+  app.on('before-quit', () => updates?.shutdown())
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
