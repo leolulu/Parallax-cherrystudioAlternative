@@ -4,7 +4,7 @@ import { readAttachments } from '../lib/attachments'
 import { sendPrompt, stop } from '../lib/engine'
 import type { Attachment, ProviderConfig, Session } from '../lib/types'
 import { modelLabel, useActiveSessionIds, useFeatures, useStore } from '../store'
-import { Dot, IconButton, cn } from './ui'
+import { IconButton, cn } from './ui'
 
 function paneLabel(session: Session, providers: ProviderConfig[]): string {
   const participant = session.participants[0]
@@ -23,7 +23,6 @@ export function Composer() {
   const providers = useStore((s) => s.providers)
   const running = useStore((s) => s.running)
   const sendOnEnter = useStore((s) => s.settings.sendOnEnter)
-  const toggleTarget = useStore((s) => s.toggleTarget)
   const features = useFeatures()
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
@@ -85,27 +84,6 @@ export function Composer() {
 
   return (
     <div className={cn('shrink-0 px-4 pb-4 pt-2', multi ? 'w-full' : 'mx-auto w-full max-w-3xl')}>
-      {broadcasting && (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted">同时发送至</span>
-          {panes.map((id) => {
-            const session = sessions[id]
-            if (!session) return null
-            const on = !session.broadcastExcluded
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => toggleTarget(id)}
-                className={cn('flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors', on ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line text-subtle line-through')}
-              >
-                <Dot color={session.participants[0]?.color ?? '#8f8f8f'} />
-                {paneLabel(session, providers)}
-              </button>
-            )
-          })}
-        </div>
-      )}
       <div className="rounded-3xl border border-line bg-surface p-2 shadow-sm focus-within:border-subtle">
         {attachments.length > 0 && (
           <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto px-2 pb-2 pt-1">
