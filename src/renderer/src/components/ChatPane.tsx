@@ -228,7 +228,6 @@ export function ChatPane({
   const excluded = !!session.broadcastExcluded
 
   const removeLane = () => {
-    if (session.messages.length && !window.confirm(`从此对话中移除${session.participants[0]?.name ?? '此模型'}及其历史记录？`)) return
     stop(sessionId)
     closeLane(sessionId)
   }
