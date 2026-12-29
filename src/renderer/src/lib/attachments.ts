@@ -60,7 +60,7 @@ export function detectImageMimeType(bytes: Uint8Array): ImageMimeType | null {
 
 export function sanitizeAttachmentName(name: string): string {
   const sanitized = name.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()
-  return sanitized || 'attachment'
+  return sanitized || '附件'
 }
 
 function extensionOf(name: string): string {
@@ -116,10 +116,10 @@ export function decodeUtf8Text(bytes: Uint8Array): string {
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new Error('Text attachment is not valid UTF-8.')
+    throw new Error('文本附件不是有效的 UTF-8。')
   }
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(text)) {
-    throw new Error('Text attachment contains binary control characters.')
+    throw new Error('文本附件包含二进制控制字符。')
   }
   return text
 }
@@ -144,11 +144,11 @@ async function validateImageDimensions(file: Blob): Promise<void> {
   try {
     bitmap = await createImageBitmap(file)
   } catch {
-    throw new Error('Image attachment could not be decoded.')
+    throw new Error('无法解码图像附件。')
   }
   try {
     if (bitmap.width * bitmap.height > MAX_IMAGE_PIXELS) {
-      throw new Error(`Image exceeds the ${MAX_IMAGE_PIXELS.toLocaleString()}-pixel limit.`)
+      throw new Error(`图像超过 ${MAX_IMAGE_PIXELS.toLocaleString()} 像素上限。`)
     }
   } finally {
     bitmap.close()
@@ -172,7 +172,7 @@ export function pdfTextItemsToString(items: PdfTextItemLike[], maxCharacters = M
     }
     if (item.hasEOL && !output.endsWith('\n')) output += '\n'
     if (output.length > maxCharacters) {
-      throw new Error(`PDF text exceeds the ${MAX_EXTRACTED_CHARACTERS.toLocaleString()}-character extraction limit.`)
+      throw new Error(`PDF 文本超过 ${MAX_EXTRACTED_CHARACTERS.toLocaleString()} 字符的提取上限。`)
     }
   }
   return output.trim()
@@ -197,7 +197,7 @@ export async function extractPdfText(bytes: Uint8Array, maxCharacters = MAX_EXTR
   try {
     const pdf = await loadingTask.promise
     if (pdf.numPages > MAX_PDF_PAGES) {
-      throw new Error(`PDF has ${pdf.numPages} pages; the limit is ${MAX_PDF_PAGES}.`)
+      throw new Error(`PDF 共 ${pdf.numPages} 页，超过 ${MAX_PDF_PAGES} 页上限。`)
     }
     const pages: string[] = []
     let characterCount = 0
@@ -216,7 +216,7 @@ export async function extractPdfText(bytes: Uint8Array, maxCharacters = MAX_EXTR
       }
     }
     const text = pages.join('\n\n').trim()
-    if (!text) throw new Error('PDF has no extractable text; scanned or image-only PDFs are not supported.')
+    if (!text) throw new Error('PDF 没有可提取的文本；不支持扫描版或纯图像 PDF。')
     return text
   } finally {
     await loadingTask.destroy()
@@ -225,7 +225,7 @@ export async function extractPdfText(bytes: Uint8Array, maxCharacters = MAX_EXTR
 
 function zipRange(view: DataView, offset: number, length: number): void {
   if (offset < 0 || length < 0 || offset + length > view.byteLength) {
-    throw new Error('Invalid or truncated DOCX ZIP metadata.')
+    throw new Error('DOCX ZIP 元数据无效或已截断。')
   }
 }
 
@@ -245,23 +245,23 @@ export function inspectDocxArchive(bytes: Uint8Array): DocxArchiveMetadata {
       break
     }
   }
-  if (end < 0) throw new Error('Invalid DOCX: ZIP end record was not found.')
+  if (end < 0) throw new Error('无效的 DOCX：未找到 ZIP 结束记录。')
   if (view.getUint16(end + 4, true) !== 0 || view.getUint16(end + 6, true) !== 0 ||
       view.getUint16(end + 8, true) !== view.getUint16(end + 10, true)) {
-    throw new Error('Invalid DOCX: multi-disk ZIP archives are not supported.')
+    throw new Error('无效的 DOCX：不支持多磁盘 ZIP 压缩包。')
   }
 
   const entryCount = view.getUint16(end + 10, true)
   const centralSize = view.getUint32(end + 12, true)
   const centralOffset = view.getUint32(end + 16, true)
   if (entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
-    throw new Error('ZIP64 DOCX archives are not supported.')
+    throw new Error('不支持 ZIP64 DOCX 压缩包。')
   }
   if (entryCount > MAX_DOCX_ENTRIES) {
-    throw new Error(`DOCX contains too many ZIP entries; the limit is ${MAX_DOCX_ENTRIES}.`)
+    throw new Error(`DOCX 包含过多 ZIP 条目；上限为 ${MAX_DOCX_ENTRIES}。`)
   }
   zipRange(view, centralOffset, centralSize)
-  if (centralOffset + centralSize > end) throw new Error('Invalid DOCX ZIP central directory.')
+  if (centralOffset + centralSize > end) throw new Error('DOCX ZIP 中央目录无效。')
 
   const entries: DocxEntryMetadata[] = []
   const names = new Set<string>()
@@ -273,7 +273,7 @@ export function inspectDocxArchive(bytes: Uint8Array): DocxArchiveMetadata {
   for (let index = 0; index < entryCount; index++) {
     zipRange(view, offset, 46)
     if (view.getUint32(offset, true) !== 0x02014b50) {
-      throw new Error('Invalid DOCX ZIP central-directory entry.')
+      throw new Error('DOCX ZIP 中央目录条目无效。')
     }
     const flags = view.getUint16(offset + 8, true)
     const compression = view.getUint16(offset + 10, true)
@@ -283,23 +283,23 @@ export function inspectDocxArchive(bytes: Uint8Array): DocxArchiveMetadata {
     const extraLength = view.getUint16(offset + 30, true)
     const commentLength = view.getUint16(offset + 32, true)
     if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff) {
-      throw new Error('ZIP64 DOCX entries are not supported.')
+      throw new Error('不支持 ZIP64 DOCX 条目。')
     }
-    if (flags & 1) throw new Error('Encrypted DOCX ZIP entries are not supported.')
+    if (flags & 1) throw new Error('不支持加密的 DOCX ZIP 条目。')
     if (compression !== 0 && compression !== 8) {
-      throw new Error(`DOCX uses unsupported ZIP compression method ${compression}.`)
+      throw new Error(`DOCX 使用了不支持的 ZIP 压缩方法 ${compression}。`)
     }
     zipRange(view, offset + 46, nameLength + extraLength + commentLength)
     const name = nameDecoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength))
-    if (names.has(name)) throw new Error(`DOCX contains duplicate ZIP entry: ${name}`)
+    if (names.has(name)) throw new Error(`DOCX 包含重复的 ZIP 条目：${name}`)
     names.add(name)
 
     totalUncompressedSize += uncompressedSize
     if (totalUncompressedSize > MAX_DOCX_UNCOMPRESSED_BYTES) {
-      throw new Error(`DOCX uncompressed content exceeds the ${MAX_DOCX_UNCOMPRESSED_BYTES / 1024 / 1024} MiB limit.`)
+      throw new Error(`DOCX 解压后内容超过 ${MAX_DOCX_UNCOMPRESSED_BYTES / 1024 / 1024} MiB 上限。`)
     }
     if (uncompressedSize > 0 && (compressedSize === 0 || uncompressedSize / compressedSize > MAX_DOCX_COMPRESSION_RATIO)) {
-      throw new Error(`DOCX ZIP entry exceeds the ${MAX_DOCX_COMPRESSION_RATIO}:1 compression-ratio limit: ${name}`)
+      throw new Error(`DOCX ZIP 条目超过 ${MAX_DOCX_COMPRESSION_RATIO}:1 压缩率上限：${name}`)
     }
 
     const metadata = { name, compressedSize, uncompressedSize }
@@ -308,7 +308,7 @@ export function inspectDocxArchive(bytes: Uint8Array): DocxArchiveMetadata {
     offset += 46 + nameLength + extraLength + commentLength
   }
 
-  if (!document) throw new Error('Unsupported ZIP attachment: word/document.xml was not found (not a DOCX document).')
+  if (!document) throw new Error('不支持的 ZIP 附件：未找到 word/document.xml（不是 DOCX 文档）。')
   return { entries, document, totalUncompressedSize }
 }
 
@@ -334,7 +334,7 @@ function paragraphText(paragraph: Element): string {
 export function wordDocumentToText(document: XMLDocument, maxCharacters = MAX_EXTRACTED_CHARACTERS): string {
   const root = document.documentElement
   if (!root || root.namespaceURI !== WORD_PROCESSING_ML || root.localName !== 'document') {
-    throw new Error('Invalid DOCX: word/document.xml is not a WordprocessingML document.')
+    throw new Error('无效的 DOCX：word/document.xml 不是 WordprocessingML 文档。')
   }
   const paragraphs = document.getElementsByTagNameNS(WORD_PROCESSING_ML, 'p')
   const output: string[] = []
@@ -344,19 +344,19 @@ export function wordDocumentToText(document: XMLDocument, maxCharacters = MAX_EX
     if (!text.trim()) continue
     characterCount += text.length + (output.length ? 2 : 0)
     if (characterCount > maxCharacters) {
-      throw new Error(`DOCX text exceeds the ${MAX_EXTRACTED_CHARACTERS.toLocaleString()}-character extraction limit.`)
+      throw new Error(`DOCX 文本超过 ${MAX_EXTRACTED_CHARACTERS.toLocaleString()} 字符的提取上限。`)
     }
     output.push(text)
   }
   const text = output.join('\n\n').trim()
-  if (!text) throw new Error('DOCX has no extractable text.')
+  if (!text) throw new Error('DOCX 没有可提取的文本。')
   return text
 }
 
 export function wordDocumentXmlToText(xml: string, maxCharacters = MAX_EXTRACTED_CHARACTERS): string {
   const document = new DOMParser().parseFromString(xml, 'application/xml')
   if (document.documentElement?.localName === 'parsererror' || document.getElementsByTagName('parsererror').length) {
-    throw new Error('Invalid DOCX: word/document.xml is not well-formed XML.')
+    throw new Error('无效的 DOCX：word/document.xml 不是格式正确的 XML。')
   }
   return wordDocumentToText(document, maxCharacters)
 }
@@ -367,15 +367,15 @@ async function extractDocxText(bytes: Uint8Array, maxCharacters: number): Promis
   try {
     zip = await JSZip.loadAsync(bytes, { createFolders: false })
   } catch {
-    throw new Error('Invalid or damaged DOCX ZIP archive.')
+    throw new Error('DOCX ZIP 压缩包无效或已损坏。')
   }
   const entry = zip.file(DOCX_DOCUMENT_ENTRY)
-  if (!entry) throw new Error('Invalid DOCX: word/document.xml was not found.')
+  if (!entry) throw new Error('无效的 DOCX：未找到 word/document.xml。')
   let xml: string
   try {
     xml = await entry.async('string')
   } catch {
-    throw new Error('DOCX word/document.xml could not be decompressed safely.')
+    throw new Error('无法安全解压 DOCX 的 word/document.xml。')
   }
   return wordDocumentXmlToText(xml, maxCharacters)
 }
@@ -405,27 +405,27 @@ async function readOne(file: File, maxCharacters: number): Promise<Attachment> {
     const extension = extensionOf(name)
     const mime = normalizedMimeType(file.type)
     if (extension === 'doc' || startsWithBytes(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
-      throw new Error('Legacy .doc files are not supported; convert the document to .docx or PDF.')
+      throw new Error('不支持旧版 .doc 文件；请将文档转换为 .docx 或 PDF。')
     }
     if (extension === 'docx' || mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-      throw new Error('Invalid DOCX: expected a ZIP-based Word document.')
+      throw new Error('无效的 DOCX：应为基于 ZIP 的 Word 文档。')
     }
-    if (extension === 'pdf' || mime === 'application/pdf') throw new Error('Invalid PDF: PDF header was not found.')
-    if (extension === 'svg' || mime === 'image/svg+xml') throw new Error('SVG attachments are not supported.')
+    if (extension === 'pdf' || mime === 'application/pdf') throw new Error('无效的 PDF：未找到 PDF 文件头。')
+    if (extension === 'svg' || mime === 'image/svg+xml') throw new Error('不支持 SVG 附件。')
     if (!isTextCandidate(name, file.type)) {
-      throw new Error('Unsupported attachment type. Use PNG, JPEG, WebP, GIF, PDF, DOCX, or UTF-8 text/code.')
+      throw new Error('不支持的附件类型。请使用 PNG、JPEG、WebP、GIF、PDF、DOCX 或 UTF-8 文本/代码。')
     }
 
     const text = decodeUtf8Text(bytes)
-    if (isSvgDocument(text)) throw new Error('SVG attachments are not supported.')
-    if (!text.trim()) throw new Error('Text attachment is empty or contains only whitespace.')
+    if (isSvgDocument(text)) throw new Error('不支持 SVG 附件。')
+    if (!text.trim()) throw new Error('文本附件为空或仅包含空白字符。')
     if (text.length > maxCharacters) {
-      throw new Error(`Extracted text exceeds the ${MAX_EXTRACTED_CHARACTERS.toLocaleString()}-character total limit.`)
+      throw new Error(`提取的文本超过 ${MAX_EXTRACTED_CHARACTERS.toLocaleString()} 字符的总上限。`)
     }
     return { ...base, kind: 'text', mimeType: textMimeType(name, file.type), text }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Attachment could not be read.'
-    throw new Error(`${name}: ${message}`)
+    const message = error instanceof Error ? error.message : '无法读取附件。'
+    throw new Error(`${name}：${message}`)
   }
 }
 
@@ -433,16 +433,16 @@ async function readOne(file: File, maxCharacters: number): Promise<Attachment> {
 export async function readAttachments(files: File[] | FileList): Promise<Attachment[]> {
   const input = Array.from(files)
   if (input.length > MAX_ATTACHMENT_FILES) {
-    throw new Error(`Too many attachments: select at most ${MAX_ATTACHMENT_FILES} files.`)
+    throw new Error(`附件过多：最多选择 ${MAX_ATTACHMENT_FILES} 个文件。`)
   }
   let totalBytes = 0
   for (const file of input) {
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      throw new Error(`${sanitizeAttachmentName(file.name)}: file exceeds the ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MiB limit.`)
+      throw new Error(`${sanitizeAttachmentName(file.name)}：文件超过 ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MiB 上限。`)
     }
     totalBytes += file.size
     if (totalBytes > MAX_TOTAL_ATTACHMENT_BYTES) {
-      throw new Error(`Attachments exceed the ${MAX_TOTAL_ATTACHMENT_BYTES / 1024 / 1024} MiB total size limit.`)
+      throw new Error(`附件总大小超过 ${MAX_TOTAL_ATTACHMENT_BYTES / 1024 / 1024} MiB 上限。`)
     }
   }
 

@@ -4,55 +4,55 @@ import type { ModelInfo } from '../types'
 import { DEMO_MODELS } from './presets'
 import type { ChatRequest, ChatResult, ProviderAdapter, StreamHandlers } from './types'
 
-export const DEMO_COMPARE_PROMPT = "What's the fastest way to get productive in a new programming language?"
+export const DEMO_COMPARE_PROMPT = '如何快速上手一门新的编程语言，并真正用它做出东西？'
 
 type Persona = 'concise' | 'thorough' | 'skeptic'
 
 const COMPARE_REPLIES: Record<Persona, string> = {
-  concise: `Build something small on day one. Pick a project you already understand (a to-do list, a script that renames files, a tiny web scraper) and rebuild it in the new language. In one afternoon you'll meet the syntax, the standard library, the package manager and the error messages.
+  concise: `第一天就做个小东西。选一个你已经熟悉的项目，比如待办清单、批量重命名脚本或简易网页采集器，用新语言重新实现。一个下午下来，语法、标准库、包管理器和常见报错就都能接触到。
 
-Keep three tabs open: the official tutorial, the standard library reference and a cheat sheet. Then read idiomatic code written by others before you write much of your own.`,
+只保留三个标签页：官方教程、标准库文档和速查表。开始大量写代码之前，先读一读别人写的地道代码。`,
 
-  thorough: `## A practical ramp-up plan
+  thorough: `## 实用的上手路线
 
-**1. Map the language (day 1)**
-- Skim the official tour end to end. Don't memorise anything yet; just learn where things live.
-- Note what is *different* from languages you know: memory model, error handling, concurrency, typing.
+**1. 建立整体认识（第 1 天）**
+- 快速浏览一遍官方教程，暂时不用死记，先知道各类内容在哪里。
+- 记下它与你熟悉语言的*不同之处*：内存模型、错误处理、并发和类型系统。
 
-**2. Set up a real toolchain (day 1)**
-- Formatter, linter, test runner and debugger, all wired into your editor.
-- A REPL or scratch project for quick experiments.
+**2. 配好真正的开发工具链（第 1 天）**
+- 在编辑器中配置格式化、静态检查、测试和调试工具。
+- 准备 REPL 或练习项目，方便随时验证想法。
 
-**3. Port a project you've already built (days 2–4)**
-Reimplementing something familiar separates the *language* from the *problem*:
+**3. 重写一个做过的项目（第 2–4 天）**
+重新实现熟悉的需求，可以把*语言本身*与*业务问题*分开：
 
 \`\`\`python
-# A word-frequency counter makes a good first port
+# 词频统计很适合作为第一个移植项目
 from collections import Counter
 
 words = open("book.txt", encoding="utf-8").read().lower().split()
 print(Counter(words).most_common(10))
 \`\`\`
 
-**4. Read idiomatic code (ongoing)**
-Pick a well-maintained library in the language and compare its style with yours.
+**4. 持续阅读地道代码**
+选择一个维护良好的该语言开源库，比较它与自己的写法。
 
-**5. Teach it back**
-Write a short note on what surprised you. Explaining things is the quickest way to find the gaps.
+**5. 用自己的话讲出来**
+写一段笔记，记录最意外的地方。能讲清楚，最容易暴露理解上的缺口。
 
-| Week | Focus | Output |
+| 周次 | 重点 | 产出 |
 |---|---|---|
-| 1 | Syntax and tooling | A ported project |
-| 2 | Idioms and the standard library | A small library with tests |
-| 3 | Ecosystem | A first open-source contribution |`,
+| 第 1 周 | 语法与工具链 | 一个移植项目 |
+| 第 2 周 | 语言习惯与标准库 | 一个带测试的小型库 |
+| 第 3 周 | 生态系统 | 第一次开源贡献 |`,
 
-  skeptic: `"Fastest" depends on what *productive* means for you. If it means shipping features at work, the quickest path is reading your team's codebase and making small, reviewed changes, not doing tutorials. If it means passing interviews, drill the standard library and common data structures instead.
+  skeptic: `“最快”取决于你说的*做出东西*具体指什么。如果目标是在工作中交付功能，更快的路径是阅读团队代码库，在代码评审下做小幅修改，而不是刷教程。如果目标是应付面试，就应该把重点放在标准库和常见数据结构上。
 
-Two traps to watch for:
-1. **Tutorial loops**: feeling productive while building nothing of your own.
-2. **Line-by-line translation** from a language you already know, which produces code you'll later have to unlearn.
+有两个常见陷阱：
+1. **教程循环**：感觉很有收获，却始终没有做出自己的东西。
+2. **逐行翻译**：照搬已经熟悉的语言，形成以后还要费力纠正的习惯。
 
-So before choosing a method, decide what you'll build in the first week and how you'll know it worked.`,
+所以选择方法之前，先确定第一周要做出什么，以及如何判断它确实有效。`,
 }
 
 function personaOf(modelId: string): Persona {
@@ -67,22 +67,22 @@ function excerpt(text: string, max = 90): string {
 }
 
 function templated(persona: Persona, prompt: string): string {
-  const topic = excerpt(prompt) || 'your message'
-  const footer = '\n\n*This is a simulated reply. Add an API key in Settings → Providers to compare real models.*'
+  const topic = excerpt(prompt) || '这条消息'
+  const footer = '\n\n*这是本地模拟回复。前往“设置 → 服务商”添加 API Key，即可对比真实模型。*'
   switch (persona) {
     case 'concise':
-      return `Here's my quick take on **"${topic}"**. Start with the simplest version that works, check it against a concrete example, then refine it.${footer}`
+      return `关于 **“${topic}”**，我的简要建议是：先做出能运行的最小版本，用具体例子验证，再逐步完善。${footer}`
     case 'thorough':
-      return `## Breaking it down
+      return `## 分步来看
 
-**What you asked:** "${topic}"
+**你的问题：**“${topic}”
 
-1. **Clarify the goal.** What would a good answer let you do?
-2. **List the constraints.** Time, tools, and what you already know.
-3. **Try a first pass.** A rough version you can test beats a perfect plan.
-4. **Review and iterate.** Compare the result with the goal from step 1.${footer}`
+1. **明确目标。** 好的回答应该帮你完成什么？
+2. **列出约束。** 包括时间、工具和你已经掌握的知识。
+3. **先做出初稿。** 可以验证的粗略版本，胜过停留在纸面上的完美计划。
+4. **检查并迭代。** 对照第一步的目标检查结果。${footer}`
     case 'skeptic':
-      return `Before answering "${topic}", it's worth checking the premise: is this the right question, and how would you know an answer is correct? Pin down one concrete success criterion first.${footer}`
+      return `在回答“${topic}”之前，值得先检查前提：问题本身是否合适，又怎样判断回答是否正确？先确定一个具体、可验证的成功标准。${footer}`
   }
 }
 
@@ -92,7 +92,7 @@ function replyFor(request: ChatRequest): { text: string; reasoning?: string } {
   const text = prompt.includes(DEMO_COMPARE_PROMPT) ? COMPARE_REPLIES[persona] : templated(persona, prompt)
   const reasoning =
     persona === 'thorough'
-      ? 'Identify what the user is really asking, list the options, then give a structured answer with a concrete example.'
+      ? '先判断用户真正想问什么，列出可选方案，再结合具体例子给出结构清晰的回答。'
       : undefined
   return { text, reasoning }
 }

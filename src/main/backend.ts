@@ -36,7 +36,7 @@ const httpRequestSchema = z.object({
   headers: z.record(z.string(), z.string()),
   body: z
     .string()
-    .refine((body) => Buffer.byteLength(body, 'utf8') <= MAX_BODY_BYTES, 'Request body exceeds the 64 MiB limit')
+    .refine((body) => Buffer.byteLength(body, 'utf8') <= MAX_BODY_BYTES, '请求正文超过 64 MiB 上限')
     .optional(),
   auth: z
     .object({
@@ -101,11 +101,11 @@ export class KeyStore {
   }
 
   async set(providerId: string, key: string, baseUrl: string): Promise<void> {
-    if (typeof providerId !== 'string' || !providerId) throw new Error('Missing provider id')
-    if (typeof key !== 'string' || !key.trim()) throw new Error('The API key is empty')
+    if (typeof providerId !== 'string' || !providerId) throw new Error('缺少服务商 ID')
+    if (typeof key !== 'string' || !key.trim()) throw new Error('API Key 为空')
     const payload: KeyPayload = { providerId, normalizedBaseUrl: normalizeBaseUrl(baseUrl), key: key.trim() }
     const encrypted = this.seal(JSON.stringify(payload))
-    if (!encrypted.encrypted) throw new Error('OS encryption is unavailable; the API key was not saved')
+    if (!encrypted.encrypted) throw new Error('操作系统加密不可用；API Key 未保存')
     const stored: StoredKey = { ...encrypted, baseUrl: payload.normalizedBaseUrl }
     await this.update((keys) => {
       keys[providerId] = stored
@@ -120,9 +120,9 @@ export class KeyStore {
 
   private payload(providerId: string): KeyPayload {
     const stored = this.keys[providerId]
-    if (!stored) throw new Error('No API key is saved for this provider. Add one in Settings → Providers.')
+    if (!stored) throw new Error('此服务商尚未保存 API Key。请在“设置 → 服务商”中添加。')
     if (stored.encrypted !== true) {
-      throw new Error('This API key was saved without OS encryption. Save it again to protect it with DPAPI.')
+      throw new Error('此 API Key 保存时未使用操作系统加密。请重新保存，以使用 DPAPI 保护。')
     }
 
     let payload: KeyPayload
@@ -132,7 +132,7 @@ export class KeyStore {
         throw new Error('Credential binding mismatch')
       }
     } catch {
-      throw new Error('The saved API key could not be decrypted or is invalid. Save it again.')
+      throw new Error('无法解密已保存的 API Key，或密钥无效。请重新保存。')
     }
     return payload
   }
@@ -148,13 +148,13 @@ export class KeyStore {
   keyFor(providerId: string, url: URL, baseUrl: string): string {
     const payload = this.payload(providerId)
     if (normalizeBaseUrl(baseUrl) !== payload.normalizedBaseUrl) {
-      throw new Error('The provider base URL changed. Save the API key again before making requests.')
+      throw new Error('服务商 Base URL 已更改。请重新保存 API Key 后再发送请求。')
     }
     const savedBase = new URL(payload.normalizedBaseUrl)
     const basePath = savedBase.pathname.replace(/\/+$/, '')
     const underBasePath = !basePath || url.pathname === basePath || url.pathname.startsWith(`${basePath}/`)
     if (url.origin !== savedBase.origin || !underBasePath) {
-      throw new Error(`The saved API key is locked to ${payload.normalizedBaseUrl}. Save the key again after changing the base URL.`)
+      throw new Error(`已保存的 API Key 仅限用于 ${payload.normalizedBaseUrl}。更改 Base URL 后请重新保存密钥。`)
     }
     return payload.key
   }

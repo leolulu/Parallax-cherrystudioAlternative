@@ -12,7 +12,7 @@ export interface HttpOptions {
 }
 
 export function abortError(): DOMException {
-  return new DOMException('The request was stopped.', 'AbortError')
+  return new DOMException('请求已停止。', 'AbortError')
 }
 
 export function isAbortError(err: unknown): boolean {
@@ -33,7 +33,7 @@ export function setTransport(next: Transport | null) {
 
 export function httpFetch(url: string, options: HttpOptions = {}): Promise<Response> {
   if (transport) return transport(url, options)
-  if (!bridge) return Promise.reject(new Error('Provider requests require the Windows desktop app.'))
+  if (!bridge) return Promise.reject(new Error('服务商请求需要 Windows 桌面应用。'))
   return desktopFetch(url, options)
 }
 
@@ -162,6 +162,6 @@ export async function describeHttpError(response: Response): Promise<string> {
   } catch {
     // Body unreadable; fall back to the status line.
   }
-  const prefix = response.status === 401 || response.status === 403 ? 'The provider rejected the API key' : 'Request failed'
-  return `${prefix} (${response.status}${response.statusText ? ` ${response.statusText}` : ''})${detail ? `: ${detail}` : ''}`
+  const prefix = response.status === 401 || response.status === 403 ? '服务商拒绝了 API Key' : '请求失败'
+  return `${prefix}（${response.status}${response.statusText ? ` ${response.statusText}` : ''}）${detail ? `：${detail}` : ''}`
 }

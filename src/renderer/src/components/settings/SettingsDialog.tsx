@@ -7,11 +7,11 @@ import { AboutTab, DataTab, FeaturesTab, GeneralTab } from './OtherTabs'
 import { ProvidersTab } from './ProvidersTab'
 
 const TABS: Array<{ id: SettingsTab; label: string; icon: ReactNode }> = [
-  { id: 'providers', label: 'Providers', icon: <KeyRound className="size-4" /> },
-  { id: 'features', label: 'Features', icon: <ToggleRight className="size-4" /> },
-  { id: 'general', label: 'General', icon: <SlidersHorizontal className="size-4" /> },
-  { id: 'data', label: 'Data', icon: <Database className="size-4" /> },
-  { id: 'about', label: 'About', icon: <Info className="size-4" /> },
+  { id: 'providers', label: '服务商', icon: <KeyRound className="size-4" /> },
+  { id: 'features', label: '功能', icon: <ToggleRight className="size-4" /> },
+  { id: 'general', label: '通用', icon: <SlidersHorizontal className="size-4" /> },
+  { id: 'data', label: '数据', icon: <Database className="size-4" /> },
+  { id: 'about', label: '关于', icon: <Info className="size-4" /> },
 ]
 
 export function SettingsDialog() {
@@ -21,7 +21,7 @@ export function SettingsDialog() {
   const close = useStore((s) => s.closeSettings)
 
   return (
-    <Dialog open={open} onClose={close} title="Settings" className="h-[min(86vh,820px)] max-w-5xl">
+    <Dialog open={open} onClose={close} title="设置" className="h-[min(86vh,820px)] max-w-5xl">
       <div className="flex min-h-0 flex-1">
         <nav className="w-48 shrink-0 space-y-0.5 border-r border-line bg-sidebar p-2">
           {TABS.map((t) => (

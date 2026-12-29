@@ -30,17 +30,17 @@ describe('attachment type detection', () => {
 
   it('rejects unsupported binary files explicitly', async () => {
     const file = new File([new Uint8Array([0, 1, 2, 3])], 'payload.bin', { type: 'application/octet-stream' })
-    await expect(readAttachments([file])).rejects.toThrow('Unsupported attachment type')
+    await expect(readAttachments([file])).rejects.toThrow('不支持的附件类型')
   })
 
   it('rejects legacy OLE Word documents even when renamed', async () => {
     const file = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])], 'renamed.txt')
-    await expect(readAttachments([file])).rejects.toThrow('Legacy .doc files are not supported')
+    await expect(readAttachments([file])).rejects.toThrow('不支持旧版 .doc 文件')
   })
 
   it('rejects SVG documents, including SVG renamed as text', async () => {
     const file = new File(['<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"/>'], 'vector.txt')
-    await expect(readAttachments([file])).rejects.toThrow('SVG attachments are not supported')
+    await expect(readAttachments([file])).rejects.toThrow('不支持 SVG 附件')
     expect(isSvgDocument('const example = `<svg />`')).toBe(false)
   })
 })
@@ -48,8 +48,8 @@ describe('attachment type detection', () => {
 describe('text attachments', () => {
   it('decodes UTF-8 without replacing malformed sequences', () => {
     expect(decodeUtf8Text(encoder.encode('Hello, 世界'))).toBe('Hello, 世界')
-    expect(() => decodeUtf8Text(new Uint8Array([0xc3, 0x28]))).toThrow('not valid UTF-8')
-    expect(() => decodeUtf8Text(new Uint8Array([0x41, 0, 0x42]))).toThrow('binary control characters')
+    expect(() => decodeUtf8Text(new Uint8Array([0xc3, 0x28]))).toThrow('不是有效的 UTF-8')
+    expect(() => decodeUtf8Text(new Uint8Array([0x41, 0, 0x42]))).toThrow('二进制控制字符')
   })
 
   it('normalizes text MIME types and preserves source contents', async () => {
@@ -63,11 +63,11 @@ describe('text attachments', () => {
   it('strips control characters from filenames and supplies a fallback', async () => {
     const [attachment] = await readAttachments([new File(['contents'], 're\u0000p\nort.txt')])
     expect(attachment.name).toBe('report.txt')
-    expect(sanitizeAttachmentName('\u0000\n\u007f')).toBe('attachment')
+    expect(sanitizeAttachmentName('\u0000\n\u007f')).toBe('附件')
   })
 
   it('does not return an empty extraction', async () => {
-    await expect(readAttachments([new File([' \n\t'], 'empty.md')])).rejects.toThrow('empty or contains only whitespace')
+    await expect(readAttachments([new File([' \n\t'], 'empty.md')])).rejects.toThrow('为空或仅包含空白字符')
   })
 })
 
@@ -76,7 +76,7 @@ describe('PDF text assembly', () => {
     expect(pdfTextItemsToString([
       { str: 'Hello' }, { str: 'world', hasEOL: true }, { str: 'Next', hasEOL: true },
     ])).toBe('Hello world\nNext')
-    expect(() => pdfTextItemsToString([{ str: '12345' }], 4)).toThrow('extraction limit')
+    expect(() => pdfTextItemsToString([{ str: '12345' }], 4)).toThrow('提取上限')
   })
 })
 
@@ -96,14 +96,14 @@ describe('DOCX safety and extraction', () => {
     const zip = new JSZip()
     zip.file('word/document.xml', 'x'.repeat(10_000))
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    expect(() => inspectDocxArchive(bytes)).toThrow('compression-ratio limit')
+    expect(() => inspectDocxArchive(bytes)).toThrow('压缩率上限')
   })
 
   it('rejects generic ZIP files instead of extracting them as documents', async () => {
     const zip = new JSZip()
     zip.file('hello.txt', 'hello')
     const bytes = await zip.generateAsync({ type: 'uint8array' })
-    expect(() => inspectDocxArchive(bytes)).toThrow('not a DOCX document')
+    expect(() => inspectDocxArchive(bytes)).toThrow('不是 DOCX 文档')
   })
 
   const domIt = typeof DOMParser === 'function' ? it : it.skip
@@ -120,7 +120,7 @@ describe('DOCX safety and extraction', () => {
 
   domIt('rejects empty and malformed Word documents', () => {
     const empty = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>'
-    expect(() => wordDocumentXmlToText(empty)).toThrow('no extractable text')
-    expect(() => wordDocumentXmlToText('<w:document>')).toThrow('not well-formed XML')
+    expect(() => wordDocumentXmlToText(empty)).toThrow('没有可提取的文本')
+    expect(() => wordDocumentXmlToText('<w:document>')).toThrow('不是格式正确的 XML')
   })
 })

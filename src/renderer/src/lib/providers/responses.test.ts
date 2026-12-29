@@ -160,7 +160,7 @@ describe('OpenAI Responses protocol', () => {
       stopReason: 'incomplete',
       inputTokens: 9,
       outputTokens: 900,
-      notice: 'The reply reached its output limit.',
+      notice: '回答已达到输出 Token 上限。',
     })
   })
 
@@ -186,13 +186,13 @@ describe('OpenAI Responses protocol', () => {
     [{ type: 'error', code: 'rate_limit', message: 'Slow down' }, 'Slow down'],
   ])('surfaces terminal stream failures', async (event, message) => {
     fetchMock.mockResolvedValue(sse([event]))
-    await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow(`Responses: ${message}`)
+    await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow(`Responses：${message}`)
   })
 
   it('rejects truncated streams, HTTP failures and aborted requests', async () => {
     fetchMock.mockResolvedValueOnce(sse([{ type: 'response.output_text.delta', delta: 'Partial' }, '[DONE]']))
     await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow(
-      'The connection closed before Responses finished the reply.',
+      '连接在 Responses 完成回答前关闭。',
     )
 
     fetchMock.mockResolvedValueOnce(
@@ -203,7 +203,7 @@ describe('OpenAI Responses protocol', () => {
     )
     await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toMatchObject({
       status: 400,
-      message: 'Request failed (400): Unsupported',
+      message: '请求失败（400）：Unsupported',
     })
 
     fetchMock.mockRejectedValueOnce(new DOMException('Stopped', 'AbortError'))

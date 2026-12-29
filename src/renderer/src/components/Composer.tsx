@@ -8,7 +8,7 @@ import { Dot, IconButton, cn } from './ui'
 
 function paneLabel(session: Session, providers: ProviderConfig[]): string {
   const participant = session.participants[0]
-  if (!participant) return 'No model'
+  if (!participant) return '未选择模型'
   return modelLabel(providers.find((p) => p.id === participant.providerId), participant.modelId)
 }
 
@@ -37,7 +37,7 @@ export function Composer() {
   const focused = focusedPane && panes.includes(focusedPane) ? focusedPane : panes[0]
   const targets = broadcasting ? panes.filter((id) => !sessions[id]?.broadcastExcluded) : focused ? [focused] : []
   const busy = targets.filter((id) => running[id])
-  const blocked = targets.some((id) => !sessions[id]?.participants.length) ? 'Choose a model for every receiving lane, or exclude that lane.' : null
+  const blocked = targets.some((id) => !sessions[id]?.participants.length) ? '请为每个接收消息的分栏选择模型，或排除该分栏。' : null
   const hasContent = text.trim().length > 0 || attachments.length > 0
   const canSend = hasContent && targets.length > 0 && busy.length === 0 && !blocked && !reading
 
@@ -61,7 +61,7 @@ export function Composer() {
       const parsed = await readAttachments(files)
       const combined = [...attachments, ...parsed]
       if (combined.length > 12 || combined.reduce((n, a) => n + a.size, 0) > 40 * 1024 * 1024) {
-        throw new Error('Attachments exceed the 12-file or 40 MB total limit.')
+        throw new Error('附件总数不能超过 12 个，总大小不能超过 40 MB。')
       }
       setAttachments(combined)
     } catch (err) {
@@ -81,13 +81,13 @@ export function Composer() {
   }
 
   const receivingSession = targets.length === 1 ? sessions[targets[0]] : undefined
-  const placeholder = targets.length > 1 ? `Message ${targets.length} independent models at once` : receivingSession ? `Message ${paneLabel(receivingSession, providers)}` : 'Message'
+  const placeholder = targets.length > 1 ? `同时向 ${targets.length} 个独立模型发送消息` : receivingSession ? `给 ${paneLabel(receivingSession, providers)} 发消息` : '发送消息'
 
   return (
     <div className={cn('shrink-0 px-4 pb-4 pt-2', multi ? 'w-full' : 'mx-auto w-full max-w-3xl')}>
       {broadcasting && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted">Send to</span>
+          <span className="text-muted">同时发送至</span>
           {panes.map((id) => {
             const session = sessions[id]
             if (!session) return null
@@ -122,7 +122,7 @@ export function Composer() {
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remove ${attachment.name}`}
+                  aria-label={`移除 ${attachment.name}`}
                   onClick={() => setAttachments((current) => current.filter((a) => a.id !== attachment.id))}
                   className="absolute -right-1.5 -top-1.5 hidden size-5 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-sm group-hover:flex hover:text-fg"
                 >
@@ -169,19 +169,19 @@ export function Composer() {
               accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.txt,.md,.json,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.sh,.ps1,.sql,.yaml,.yml,.xml,.html,.css,.csv,.log"
               onChange={(e) => void addFiles(Array.from(e.target.files ?? []))}
             />
-            <IconButton label="Attach images, PDF, DOCX, text or code" onClick={() => fileInput.current?.click()} disabled={reading}>
+            <IconButton label="添加图片、PDF、DOCX、文本或代码附件" onClick={() => fileInput.current?.click()} disabled={reading}>
               {reading ? <LoaderCircle className="size-4 animate-spin" /> : <Paperclip className="size-4" />}
             </IconButton>
             <span className="truncate text-xs text-subtle">
-              {blocked ?? (reading ? 'Reading attachments locally…' : busy.length ? 'Generating… press Esc to stop' : 'Paste screenshots or attach files · Enter to send')}
+              {blocked ?? (reading ? '正在本地读取附件…' : busy.length ? '正在生成…按 Esc 停止' : '粘贴截图或添加附件 · Enter 发送')}
             </span>
           </div>
           {busy.length > 0 ? (
-            <button type="button" aria-label="Stop generating" title="Stop (Esc)" onClick={() => busy.forEach(stop)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-app hover:opacity-80">
+            <button type="button" aria-label="停止生成" title="停止（Esc）" onClick={() => busy.forEach(stop)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-app hover:opacity-80">
               <Square className="size-3 fill-current" />
             </button>
           ) : (
-            <button type="button" aria-label="Send" disabled={!canSend} onClick={send} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-app transition-opacity hover:opacity-80 disabled:opacity-25">
+            <button type="button" aria-label="发送" disabled={!canSend} onClick={send} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-app transition-opacity hover:opacity-80 disabled:opacity-25">
               <ArrowUp className="size-4" />
             </button>
           )}

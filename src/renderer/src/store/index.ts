@@ -5,7 +5,7 @@ import { persist, type PersistStorage, type StorageValue } from 'zustand/middlew
 import { listSavedKeys, removeKey } from '../lib/keys'
 import { newId } from '../lib/platform'
 import { autoTitle } from '../lib/prompt'
-import { DEMO_PROVIDER_ID, PRESETS, colorFor, defaultProviders, demoProvider, providerFromPreset } from '../lib/providers/presets'
+import { DEMO_MODELS, DEMO_PROVIDER_ID, PRESETS, colorFor, defaultProviders, demoProvider, providerFromPreset } from '../lib/providers/presets'
 import type {
   Conversation,
   FeatureFlags,
@@ -108,11 +108,11 @@ export function providerReady(state: ReadinessState, provider: ProviderConfig | 
 
 /** Why a provider cannot be used right now, or null when it can. */
 export function providerProblem(state: ReadinessState, provider: ProviderConfig | undefined): string | null {
-  if (!provider) return 'This model belongs to a provider that was removed. Pick another model.'
-  if (!provider.enabled) return `${provider.name} is turned off in Settings → Providers.`
-  if (provider.kind === 'demo') return state.settings.features.demoProvider ? null : 'The demo provider is turned off in Settings → Features.'
-  if (!provider.baseUrl) return `Set a base URL for ${provider.name} in Settings → Providers.`
-  if (provider.requiresKey && !(provider.id in state.savedKeys)) return `Add an API key for ${provider.name} in Settings → Providers.`
+  if (!provider) return '此模型所属的服务商已被移除，请选择其他模型。'
+  if (!provider.enabled) return `${provider.name} 已在“设置 → 服务商”中停用。`
+  if (provider.kind === 'demo') return state.settings.features.demoProvider ? null : '演示服务商已在“设置 → 功能”中停用。'
+  if (!provider.baseUrl) return `请在“设置 → 服务商”中为 ${provider.name} 设置 Base URL。`
+  if (provider.requiresKey && !(provider.id in state.savedKeys)) return `请在“设置 → 服务商”中为 ${provider.name} 添加 API Key。`
   return null
 }
 
@@ -194,7 +194,7 @@ function buildConversation(drafts: LaneDraft[]): { conversation: Conversation; s
   const now = Date.now()
   const conversation: Conversation = {
     id: newId(),
-    title: 'New chat',
+    title: '新对话',
     sessionIds: [],
     createdAt: now,
     updatedAt: now,
@@ -283,6 +283,17 @@ export const useStore = create<AppState>()(
           ? state.providers.filter((p) => (p.kind as string) !== 'chatgpt')
           : defaultProviders()
         if (!providers.some((p) => p.id === DEMO_PROVIDER_ID)) providers = [...providers, demoProvider()]
+        providers = providers.map((provider) => {
+          if (provider.kind !== 'demo') return provider
+          return {
+            ...provider,
+            name: demoProvider().name,
+            models: provider.models.map((model) => {
+              const label = DEMO_MODELS.find((demo) => demo.id === model.id)?.label
+              return label ? { ...model, label } : model
+            }),
+          }
+        })
         const settings: Settings = {
           theme: state.settings.theme,
           sendOnEnter: state.settings.sendOnEnter,
@@ -317,7 +328,7 @@ export const useStore = create<AppState>()(
             conversationId = newId()
             conversations[conversationId] = {
               id: conversationId,
-              title: legacy.title || 'New chat',
+              title: legacy.title || '新对话',
               titleEdited: legacy.titleEdited,
               pinned: legacy.pinned,
               sessionIds: [],
@@ -333,13 +344,26 @@ export const useStore = create<AppState>()(
           sessions[original.id] = {
             ...original,
             conversationId,
-            participants: original.participants.slice(0, 1),
-            messages: original.messages.map((m) => ({
-              ...m,
-              status: m.status === 'streaming' ? 'stopped' : m.status,
-              excludeFromContext:
-                m.excludeFromContext || (legacy.kind === 'group' && m.role === 'assistant' && m.participantId !== firstParticipant),
-            })),
+            participants: original.participants.slice(0, 1).map((participant) => {
+              const label =
+                participant.providerId === DEMO_PROVIDER_ID
+                  ? DEMO_MODELS.find((demo) => demo.id === participant.modelId)?.label
+                  : undefined
+              if (!label) return participant
+              const suffix = / (\d+)$/.exec(participant.name)?.[1]
+              return { ...participant, name: suffix ? `${label} ${suffix}` : label }
+            }),
+            messages: original.messages.map((m) => {
+              const label =
+                m.model?.providerId === DEMO_PROVIDER_ID ? DEMO_MODELS.find((demo) => demo.id === m.model?.modelId)?.label : undefined
+              return {
+                ...m,
+                model: m.model && label ? { ...m.model, label } : m.model,
+                status: m.status === 'streaming' ? 'stopped' : m.status,
+                excludeFromContext:
+                  m.excludeFromContext || (legacy.kind === 'group' && m.role === 'assistant' && m.participantId !== firstParticipant),
+              }
+            }),
           }
         }
         for (const [id, conversation] of Object.entries(conversations)) {
@@ -447,7 +471,7 @@ export const useStore = create<AppState>()(
         const state = get()
         const conversation = state.conversations[state.activeConversationId ?? '']
         if (!conversation) return get().createConversation([ref])
-        if (conversation.sessionIds.length >= MAX_PANES) throw new Error(`A conversation can contain at most ${MAX_PANES} models.`)
+        if (conversation.sessionIds.length >= MAX_PANES) throw new Error(`每个对话最多可包含 ${MAX_PANES} 个模型。`)
         const participant = makeParticipant(state.providers, ref, conversation.sessionIds.flatMap((id) => state.sessions[id]?.participants ?? []))
         const built = buildConversation([{ participants: [participant] }])
         const session = Object.values(built.sessions)[0]
@@ -613,13 +637,13 @@ export const useStore = create<AppState>()(
       autoTitle(sessionId, text) {
         const state = get()
         const conversation = state.conversations[state.sessions[sessionId]?.conversationId ?? '']
-        if (!conversation || conversation.titleEdited || conversation.title !== 'New chat') return
+        if (!conversation || conversation.titleEdited || conversation.title !== '新对话') return
         get().updateConversation(conversation.id, { title: autoTitle(text) })
       },
 
       addProvider(presetId) {
         const preset = PRESETS.find((p) => p.id === presetId)
-        if (!preset) throw new Error(`Unknown provider preset: ${presetId}`)
+        if (!preset) throw new Error(`未知的服务商预设：${presetId}`)
         const taken = new Set(get().providers.map((p) => p.id))
         const id = taken.has(preset.id) ? `${preset.id}-${newId().slice(0, 8)}` : preset.id
         const provider = providerFromPreset(preset, id)
@@ -732,7 +756,7 @@ export const useStore = create<AppState>()(
               const legacy = original as Session & { title?: string; titleEdited?: boolean; pinned?: boolean }
               conversations[id] = {
                 id,
-                title: legacy.title || 'New chat',
+                title: legacy.title || '新对话',
                 titleEdited: legacy.titleEdited,
                 pinned: legacy.pinned,
                 sessionIds: [],

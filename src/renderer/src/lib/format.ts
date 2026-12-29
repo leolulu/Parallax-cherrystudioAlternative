@@ -20,11 +20,11 @@ export function tokensPerSecond(metrics: MessageMetrics | undefined): number | u
 export function metricParts(metrics: MessageMetrics | undefined): string[] {
   if (!metrics) return []
   const parts: string[] = []
-  if (metrics.firstTokenMs != null) parts.push(`${formatSeconds(metrics.firstTokenMs)} to first token`)
-  if (metrics.totalMs != null) parts.push(`${formatSeconds(metrics.totalMs)} total`)
-  if (metrics.outputTokens) parts.push(`${formatCount(metrics.outputTokens)} tokens`)
+  if (metrics.firstTokenMs != null) parts.push(`首 Token ${formatSeconds(metrics.firstTokenMs)}`)
+  if (metrics.totalMs != null) parts.push(`总耗时 ${formatSeconds(metrics.totalMs)}`)
+  if (metrics.outputTokens) parts.push(`${formatCount(metrics.outputTokens)} Token`)
   const tps = tokensPerSecond(metrics)
-  if (tps) parts.push(`${Math.round(tps)} tok/s`)
+  if (tps) parts.push(`${Math.round(tps)} Token/s`)
   return parts
 }
 
@@ -34,11 +34,11 @@ export function conversationGroups(conversations: Conversation[]): Array<{ label
   const now = new Date()
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const buckets: Array<{ label: string; test: (t: number) => boolean; conversations: Conversation[] }> = [
-    { label: 'Today', test: (t) => t >= startOfToday, conversations: [] },
-    { label: 'Yesterday', test: (t) => t >= startOfToday - DAY, conversations: [] },
-    { label: 'Previous 7 days', test: (t) => t >= startOfToday - 7 * DAY, conversations: [] },
-    { label: 'Previous 30 days', test: (t) => t >= startOfToday - 30 * DAY, conversations: [] },
-    { label: 'Older', test: () => true, conversations: [] },
+    { label: '今天', test: (t) => t >= startOfToday, conversations: [] },
+    { label: '昨天', test: (t) => t >= startOfToday - DAY, conversations: [] },
+    { label: '过去 7 天', test: (t) => t >= startOfToday - 7 * DAY, conversations: [] },
+    { label: '过去 30 天', test: (t) => t >= startOfToday - 30 * DAY, conversations: [] },
+    { label: '更早', test: () => true, conversations: [] },
   ]
   const pinned: Conversation[] = []
   for (const conversation of [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)) {
@@ -49,7 +49,7 @@ export function conversationGroups(conversations: Conversation[]): Array<{ label
     buckets.find((b) => b.test(conversation.updatedAt))!.conversations.push(conversation)
   }
   const groups = buckets.filter((b) => b.conversations.length).map(({ label, conversations }) => ({ label, conversations }))
-  return pinned.length ? [{ label: 'Pinned', conversations: pinned }, ...groups] : groups
+  return pinned.length ? [{ label: '已置顶', conversations: pinned }, ...groups] : groups
 }
 
 export function downloadJson(filename: string, data: unknown) {

@@ -69,7 +69,7 @@ describe('New Chat', () => {
     const state = useStore.getState()
     const conversation = state.conversations[id]
     expect(conversation.sessionIds).toHaveLength(2)
-    expect(conversation.title).toBe('New chat')
+    expect(conversation.title).toBe('新对话')
     expect(state.conversations.old.title).toBe('Old conversation')
 
     const [first, second] = conversation.sessionIds.map((sessionId) => state.sessions[sessionId])

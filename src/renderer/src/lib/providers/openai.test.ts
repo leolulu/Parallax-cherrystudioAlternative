@@ -153,17 +153,17 @@ describe('OpenAI Chat Completions protocol', () => {
     )
     await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toMatchObject({
       status: 400,
-      message: 'Request failed (400): Bad model',
+      message: '请求失败（400）：Bad model',
     })
 
     fetchMock.mockResolvedValueOnce(sse([{ error: { message: 'Stream failed' } }]))
-    await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow('Compatible: Stream failed')
+    await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow('Compatible：Stream failed')
   })
 
   it('preserves connection errors and normalizes aborts', async () => {
     fetchMock.mockRejectedValueOnce(new Error('socket closed'))
     await expect(openaiAdapter.stream(makeRequest(), handlers())).rejects.toThrow(
-      'Could not reach https://api.example.test/v1/: socket closed.',
+      '无法连接 https://api.example.test/v1/：socket closed。',
     )
 
     fetchMock.mockRejectedValueOnce(new DOMException('Stopped', 'AbortError'))

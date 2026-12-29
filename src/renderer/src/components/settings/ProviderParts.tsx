@@ -41,23 +41,23 @@ export function ModelList({ provider }: { provider: ProviderConfig }) {
     setCustom('')
   }
 
-  const emptyHint = `${provider.requiresKey ? 'Save a key and they are fetched automatically, or ' : 'Fetch them, or '}add a model id below.`
+  const emptyHint = `${provider.requiresKey ? '保存 API Key 后会自动获取模型，也可以' : '获取模型，或'}在下方手动添加模型 ID。`
 
   return (
     <div className="space-y-2">
       {provider.models.length > 8 && (
         <div className="flex items-center gap-2">
-          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter models" className={cn(inputClass, 'h-8 py-1')} />
+          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选模型" className={cn(inputClass, 'h-8 py-1')} />
           <Button size="sm" onClick={() => setHidden(new Set(shown.map((m) => m.id)), false)}>
-            Show all
+            全部显示
           </Button>
           <Button size="sm" onClick={() => setHidden(new Set(shown.map((m) => m.id)), true)}>
-            Hide all
+            全部隐藏
           </Button>
         </div>
       )}
       <div className="max-h-64 overflow-y-auto rounded-xl border border-line">
-        {provider.models.length === 0 && <p className="px-3 py-4 text-center text-[13px] text-muted">No models yet. {emptyHint}</p>}
+        {provider.models.length === 0 && <p className="px-3 py-4 text-center text-[13px] text-muted">暂无模型。{emptyHint}</p>}
         {shown.map((model) => (
           <label key={model.id} className="flex items-center gap-3 border-b border-line px-3 py-1.5 last:border-b-0 hover:bg-hover">
             <input
@@ -73,7 +73,7 @@ export function ModelList({ provider }: { provider: ProviderConfig }) {
             {model.custom && (
               <button
                 type="button"
-                aria-label={`Remove ${model.id}`}
+                aria-label={`移除 ${model.id}`}
                 onClick={(e) => {
                   e.preventDefault()
                   updateProvider(provider.id, { models: provider.models.filter((m) => m.id !== model.id) })
@@ -91,15 +91,15 @@ export function ModelList({ provider }: { provider: ProviderConfig }) {
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addCustom()}
-            placeholder="Add a model id by hand, e.g. gpt-5-mini"
+            placeholder="手动添加模型 ID，例如 gpt-5-mini"
             className={cn(inputClass, 'h-8 py-1 font-mono text-[13px]')}
           />
           <Button size="sm" onClick={addCustom} disabled={!custom.trim()}>
-            Add
+            添加
           </Button>
         </div>
       <p className="text-xs text-subtle">
-        {visible} of {provider.models.length} models appear in the model picker.
+        模型选择器中显示 {visible} / {provider.models.length} 个模型。
       </p>
     </div>
   )

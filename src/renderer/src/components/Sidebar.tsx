@@ -59,31 +59,31 @@ function ConversationItem({ conversation, active }: { conversation: Conversation
         </span>
       </button>
       <div className={cn('hidden shrink-0 items-center pr-1 group-hover:flex', menu && 'flex')}>
-        <IconButton label="More" className="size-7" onClick={(e) => setMenu(e.currentTarget)}>
+        <IconButton label="更多" className="size-7" onClick={(e) => setMenu(e.currentTarget)}>
           <Ellipsis className="size-3.5" />
         </IconButton>
       </div>
       <Popover anchor={menu} open={!!menu} onClose={close} align="end" className="w-44">
         <MenuItem icon={<Pencil className="size-3.5" />} onClick={() => (close(), setRenaming(true))}>
-          Rename
+          重命名
         </MenuItem>
         <MenuItem
           icon={conversation.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
           onClick={() => (close(), updateConversation(conversation.id, { pinned: !conversation.pinned }))}
         >
-          {conversation.pinned ? 'Unpin' : 'Pin'}
+          {conversation.pinned ? '取消置顶' : '置顶'}
         </MenuItem>
         <MenuItem
           danger
           icon={<Trash2 className="size-3.5" />}
           onClick={() => {
             close()
-            if (messageCount === 0 || window.confirm(`Delete "${conversation.title}" and all of its model histories?`)) {
+            if (messageCount === 0 || window.confirm(`删除“${conversation.title}”及其所有模型的历史记录？`)) {
               deleteConversation(conversation.id)
             }
           }}
         >
-          Delete
+          删除
         </MenuItem>
       </Popover>
     </div>
@@ -125,14 +125,14 @@ export function Sidebar() {
           <Logo className="size-6" />
           <span className="text-[15px] font-semibold tracking-tight">Parallax</span>
         </div>
-        <IconButton label="Hide sidebar (Ctrl+B)" onClick={toggleSidebar}>
+        <IconButton label="隐藏侧边栏（Ctrl+B）" onClick={toggleSidebar}>
           <PanelLeftClose className="size-4" />
         </IconButton>
       </div>
 
       <nav className="space-y-0.5 px-2">
-        <NavButton icon={<SquarePen className="size-4" />} label="New chat" hint="Ctrl+N" onClick={() => newChat()} />
-        <NavButton icon={<Columns3 className="size-4" />} label="Compare models" onClick={() => setNewCompareOpen(true)} />
+        <NavButton icon={<SquarePen className="size-4" />} label="新对话" hint="Ctrl+N" onClick={() => newChat()} />
+        <NavButton icon={<Columns3 className="size-4" />} label="模型对比" onClick={() => setNewCompareOpen(true)} />
       </nav>
 
       <div className="px-2 pt-3">
@@ -141,14 +141,14 @@ export function Sidebar() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search chats"
+            placeholder="搜索对话"
             className="h-8 w-full bg-transparent text-sm outline-none placeholder:text-subtle"
           />
         </label>
       </div>
 
       <div className="mt-2 flex-1 overflow-y-auto px-2 pb-2">
-        {groups.length === 0 && <p className="px-2.5 py-6 text-center text-xs text-subtle">{query ? 'No chats match.' : 'Your chats will appear here.'}</p>}
+        {groups.length === 0 && <p className="px-2.5 py-6 text-center text-xs text-subtle">{query ? '没有匹配的对话。' : '你的对话会显示在这里。'}</p>}
         {groups.map((group) => (
           <div key={group.label} className="mb-3">
             <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold text-subtle">{group.label}</div>
@@ -162,10 +162,10 @@ export function Sidebar() {
       </div>
 
       <div className="border-t border-line p-2">
-        <NavButton icon={<Settings className="size-4" />} label="Settings" hint="Ctrl+," onClick={() => openSettings()} />
+        <NavButton icon={<Settings className="size-4" />} label="设置" hint="Ctrl+," onClick={() => openSettings()} />
         <button type="button" onClick={() => openSettings('providers')} className="mt-0.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-muted hover:bg-hover">
           <span className={cn('size-1.5 rounded-full', readyCount ? 'bg-ok' : 'bg-warn')} />
-          {readyCount ? `${readyCount} provider${readyCount > 1 ? 's' : ''} connected` : 'No API keys yet: add one'}
+          {readyCount ? `${readyCount} 个服务商已连接` : '尚无 API Key，点击添加'}
         </button>
       </div>
     </aside>

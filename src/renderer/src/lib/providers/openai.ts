@@ -10,7 +10,7 @@ import { ProviderError, type ChatRequest, type ChatResult, type ChatTurn, type P
 import { streamResponses } from './responses'
 
 function endpoint(provider: ProviderConfig, path: string): string {
-  if (!provider.baseUrl) throw new ProviderError(`Set a base URL for ${provider.name} in Settings → Providers.`)
+  if (!provider.baseUrl) throw new ProviderError(`请在“设置 → 服务商”中为 ${provider.name} 设置 Base URL。`)
   return provider.baseUrl.replace(/\/+$/, '') + path
 }
 
@@ -42,9 +42,9 @@ function connectionError(provider: ProviderConfig, err: unknown): ProviderError 
   const reason = err instanceof Error ? err.message : String(err)
   const hint =
     runtime === 'web' && typeof window !== 'undefined'
-      ? ' The provider may not allow requests from a web page; the desktop app does not have this limit.'
+      ? '服务商可能不允许网页发起请求；桌面应用不受此限制。'
       : ''
-  return new ProviderError(`Could not reach ${provider.baseUrl}: ${reason}.${hint}`)
+  return new ProviderError(`无法连接 ${provider.baseUrl}：${reason}。${hint}`)
 }
 
 async function streamChatCompletions(request: ChatRequest, handlers: StreamHandlers): Promise<ChatResult> {
@@ -83,7 +83,7 @@ async function streamChatCompletions(request: ChatRequest, handlers: StreamHandl
     throw connectionError(provider, err)
   }
   if (!response.ok) throw new ProviderError(await describeHttpError(response), response.status)
-  if (!response.body) throw new ProviderError(`${provider.name} returned an empty response.`)
+  if (!response.body) throw new ProviderError(`${provider.name} 返回了空响应。`)
 
   const result: ChatResult = {}
   try {
@@ -96,8 +96,8 @@ async function streamChatCompletions(request: ChatRequest, handlers: StreamHandl
         continue
       }
       if (chunk.error) {
-        const message = typeof chunk.error === 'string' ? chunk.error : (chunk.error.message ?? 'Unknown error')
-        throw new ProviderError(`${provider.name}: ${message}`)
+        const message = typeof chunk.error === 'string' ? chunk.error : (chunk.error.message ?? '未知错误')
+        throw new ProviderError(`${provider.name}：${message}`)
       }
       const choice = chunk.choices?.[0]
       const delta = choice?.delta
@@ -116,8 +116,8 @@ async function streamChatCompletions(request: ChatRequest, handlers: StreamHandl
     if (isAbortError(err) || request.signal.aborted) throw abortError()
     throw err
   }
-  if (result.stopReason === 'length') result.notice = 'The reply reached the output token limit.'
-  if (result.stopReason === 'content_filter') result.notice = 'The provider filtered part of this reply.'
+  if (result.stopReason === 'length') result.notice = '回答已达到输出 Token 上限。'
+  if (result.stopReason === 'content_filter') result.notice = '服务商过滤了部分回答。'
   return result
 }
 

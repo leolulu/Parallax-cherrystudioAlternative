@@ -37,10 +37,10 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold">{provider.name}</h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted">Three local simulated models for trying independent contexts, broadcasting, comparison and attachments without network access.</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">三个本地模拟模型，无需联网即可体验独立上下文、同时发送、回复对比和附件。</p>
         </div>
-        <SettingRow title="Show the demo models" description="Turn off once real providers are connected.">
-          <Switch label="Show demo models" checked={settings.features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
+        <SettingRow title="显示演示模型" description="接入真实服务商后可关闭。">
+          <Switch label="显示演示模型" checked={settings.features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
         </SettingRow>
       </div>
     )
@@ -48,11 +48,11 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
 
   const fetchModels = async (target: ProviderConfig = provider) => {
     setBusy('models')
-    setStatus({ kind: 'info', text: 'Contacting the provider…' })
+    setStatus({ kind: 'info', text: '正在连接服务商…' })
     try {
       const models = await adapterFor(target.kind).listModels(target)
       setProviderModels(target.id, models)
-      setStatus({ kind: 'ok', text: `Connected. Found ${models.length} model${models.length === 1 ? '' : 's'}.` })
+      setStatus({ kind: 'ok', text: `连接成功，找到 ${models.length} 个模型。` })
     } catch (err) {
       setStatus({ kind: 'error', text: err instanceof Error ? err.message : String(err) })
     } finally {
@@ -97,7 +97,7 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
     try {
       await removeKey(provider.id)
       await refreshKeys()
-      setStatus({ kind: 'info', text: 'Key removed.' })
+      setStatus({ kind: 'info', text: 'API Key 已移除。' })
     } catch (err) {
       setStatus({ kind: 'error', text: err instanceof Error ? err.message : String(err) })
     }
@@ -110,19 +110,19 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <input value={provider.name} onChange={(e) => updateProvider(provider.id, { name: e.target.value })} className="w-full rounded-md bg-transparent text-lg font-semibold outline-none focus:bg-sidebar" aria-label="Provider name" />
+          <input value={provider.name} onChange={(e) => updateProvider(provider.id, { name: e.target.value })} className="w-full rounded-md bg-transparent text-lg font-semibold outline-none focus:bg-sidebar" aria-label="服务商名称" />
           <p className="text-sm text-muted">
             {preset?.description}{' '}
             {provider.kind === 'anthropic'
-              ? 'Anthropic Messages API.'
+              ? 'Anthropic Messages API。'
               : (provider.protocol ?? 'chat-completions') === 'responses'
-                ? 'OpenAI-compatible Responses API.'
-                : 'OpenAI-compatible Chat Completions API.'}
+                ? 'OpenAI 兼容 Responses API。'
+                : 'OpenAI 兼容 Chat Completions API。'}
           </p>
         </div>
         <div className="flex items-center gap-2 pt-1">
-          <span className="text-sm text-muted">Enabled</span>
-          <Switch label="Enabled" checked={provider.enabled} onChange={(v) => updateProvider(provider.id, { enabled: v })} />
+          <span className="text-sm text-muted">启用</span>
+          <Switch label="启用" checked={provider.enabled} onChange={(v) => updateProvider(provider.id, { enabled: v })} />
         </div>
       </div>
 
@@ -136,24 +136,24 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
           placeholder={provider.kind === 'anthropic' ? 'https://api.anthropic.com' : 'https://example.com/v1'}
           className={cn(inputClass, 'font-mono text-[13px]')}
         />
-        <p className="text-xs text-subtle">HTTPS is required for remote services. HTTP is accepted only for localhost, 127.0.0.1 or [::1].</p>
-        {keyLockedElsewhere && <p className="text-xs text-warn">The saved key is locked to {lockedBaseUrl}. Save the key again after changing the base URL.</p>}
+        <p className="text-xs text-subtle">远程服务必须使用 HTTPS。仅 localhost、127.0.0.1 或 [::1] 允许使用 HTTP。</p>
+        {keyLockedElsewhere && <p className="text-xs text-warn">已保存的 API Key 绑定到 {lockedBaseUrl}。更改 Base URL 后，请重新保存 API Key。</p>}
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <div className="text-sm font-medium">API key {!provider.requiresKey && <span className="font-normal text-subtle">(not needed for this provider)</span>}</div>
+          <div className="text-sm font-medium">API Key {!provider.requiresKey && <span className="font-normal text-subtle">（无需填写）</span>}</div>
           {preset?.keyUrl && (
             <button type="button" onClick={() => openExternal(preset.keyUrl!)} className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-              Get a key <ExternalLink className="size-3" />
+              获取 API Key <ExternalLink className="size-3" />
             </button>
           )}
         </div>
         {provider.requiresKey && hasKey && (
           <div className="flex items-center gap-2 rounded-lg border border-line bg-sidebar px-3 py-2 text-sm">
             <KeyRound className="size-4 text-ok" />
-            <span className="flex-1 text-muted">{runtime === 'desktop' ? 'Saved with Windows DPAPI' : 'Secure key storage needs the Windows desktop app'}</span>
-            <Button size="sm" variant="ghost" onClick={() => void forgetKey()}>Remove</Button>
+            <span className="flex-1 text-muted">{runtime === 'desktop' ? '已使用 Windows DPAPI 保存' : '安全存储 API Key 需要 Windows 桌面版'}</span>
+            <Button size="sm" variant="ghost" onClick={() => void forgetKey()}>移除</Button>
           </div>
         )}
         {provider.requiresKey && (
@@ -163,27 +163,27 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
               value={keyDraft}
               onChange={(e) => setKeyDraft(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void storeKey()}
-              placeholder={hasKey ? 'Paste a new key to replace the saved one' : 'Paste your API key'}
+              placeholder={hasKey ? '粘贴新 API Key 以替换当前值' : '粘贴 API Key'}
               autoComplete="off"
               spellCheck={false}
               className={cn(inputClass, 'font-mono text-[13px]')}
             />
-            <Button variant="primary" onClick={() => void storeKey()} disabled={!keyDraft.trim() || busy !== null || runtime !== 'desktop'}>
-              {busy === 'key' && <LoaderCircle className="size-4 animate-spin" />} Save
+            <Button className="shrink-0 whitespace-nowrap" variant="primary" onClick={() => void storeKey()} disabled={!keyDraft.trim() || busy !== null || runtime !== 'desktop'}>
+              {busy === 'key' && <LoaderCircle className="size-4 animate-spin" />} 保存
             </Button>
           </div>
         )}
       </div>
 
-      <SettingRow title="Supports image input" description="Enable only when the selected models accept images. If disabled, image requests fail explicitly instead of dropping the image.">
-        <Switch label="Supports image input" checked={!!provider.supportsImages} onChange={(v) => updateProvider(provider.id, { supportsImages: v })} />
+      <SettingRow title="支持图片输入" description="仅在所选模型支持图片时开启。关闭后，图片请求会明确报错，而不是丢弃图片。">
+        <Switch label="支持图片输入" checked={!!provider.supportsImages} onChange={(v) => updateProvider(provider.id, { supportsImages: v })} />
       </SettingRow>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-sm font-medium">Models</div>
-          <Button size="sm" onClick={() => void fetchModels()} disabled={busy !== null || !!keyLockedElsewhere || !providerReady({ savedKeys, settings }, provider)} title="Fetch the model list (also tests the connection)">
-            {busy === 'models' ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Fetch models
+          <div className="text-sm font-medium">模型</div>
+          <Button size="sm" onClick={() => void fetchModels()} disabled={busy !== null || !!keyLockedElsewhere || !providerReady({ savedKeys, settings }, provider)} title="获取模型列表（同时测试连接）">
+            {busy === 'models' ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} 获取模型
           </Button>
         </div>
         <StatusLine status={status} />
@@ -192,13 +192,13 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
 
       {provider.kind === 'anthropic' && (
         <div>
-          <div className="text-sm font-medium">Claude options</div>
-          <SettingRow title="Show thinking" description="Stream reasoning above the answer for models that support it. Effort is configured independently in each lane header.">
-            <Switch label="Show thinking" checked={provider.thinking !== false} onChange={(v) => updateProvider(provider.id, { thinking: v })} />
+          <div className="text-sm font-medium">Claude 选项</div>
+          <SettingRow title="显示思考过程" description="对于支持的模型，在回复上方流式显示推理过程。推理强度可在各栏顶部单独设置。">
+            <Switch label="显示思考过程" checked={provider.thinking !== false} onChange={(v) => updateProvider(provider.id, { thinking: v })} />
           </SettingRow>
           {firstParty && (
-            <SettingRow title="Fallback after a declined request" description="Allow Anthropic to retry a declined request on its supported fallback model inside the same API call.">
-              <Switch label="Refusal fallback" checked={provider.refusalFallback !== false} onChange={(v) => updateProvider(provider.id, { refusalFallback: v })} />
+            <SettingRow title="拒答后回退" description="允许 Anthropic 在同一次 API 调用中，使用其支持的回退模型重试被拒答的请求。">
+              <Switch label="拒答回退" checked={provider.refusalFallback !== false} onChange={(v) => updateProvider(provider.id, { refusalFallback: v })} />
             </SettingRow>
           )}
         </div>
@@ -206,34 +206,34 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
 
       {provider.kind === 'openai' && (
         <div>
-          <div className="text-sm font-medium">Compatibility</div>
-          <SettingRow title="API protocol" description="Choose the wire protocol exposed by this provider. Both use the same base URL and saved key.">
+          <div className="text-sm font-medium">兼容性</div>
+          <SettingRow title="API 协议" description="选择此服务商提供的通信协议。两种协议使用相同的 Base URL 和已保存的 API Key。">
             <select value={provider.protocol ?? 'chat-completions'} onChange={(e) => updateProvider(provider.id, { protocol: e.target.value as OpenAIProtocol })} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm">
               <option value="chat-completions">Chat Completions</option>
-              <option value="responses">Responses</option>
+              <option value="responses">Responses API</option>
             </select>
           </SettingRow>
-          <SettingRow title="Output token limit" description="Chat Completions uses the selected field. Responses sends max_output_tokens unless Don't send is selected.">
+          <SettingRow title="输出 Token 上限" description="Chat Completions 使用所选字段；Responses API 使用 max_output_tokens，除非选择“不发送”。">
             <select value={provider.maxTokensParam ?? 'none'} onChange={(e) => updateProvider(provider.id, { maxTokensParam: e.target.value as MaxTokensParam })} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm">
-              <option value="none">Don't send</option>
+              <option value="none">不发送</option>
               <option value="max_tokens">max_tokens</option>
               <option value="max_completion_tokens">max_completion_tokens</option>
             </select>
           </SettingRow>
           {(provider.protocol ?? 'chat-completions') === 'chat-completions' && (
-            <SettingRow title="Request token usage" description="Ask for exact token counts at stream end. Turn off if the server rejects stream_options.">
-              <Switch label="Request token usage" checked={!!provider.includeUsage} onChange={(v) => updateProvider(provider.id, { includeUsage: v })} />
+            <SettingRow title="请求 Token 用量" description="在流式响应结束时请求准确的 Token 数量。如果服务器不支持 stream_options，请关闭。">
+              <Switch label="请求 Token 用量" checked={!!provider.includeUsage} onChange={(v) => updateProvider(provider.id, { includeUsage: v })} />
             </SettingRow>
           )}
-          <SettingRow title="Model filter" description="Regular expression applied to fetched model ids. Leave empty to keep them all.">
-            <input value={provider.modelFilter ?? ''} onChange={(e) => updateProvider(provider.id, { modelFilter: e.target.value || undefined })} placeholder="e.g. ^gpt-" className={cn(inputClass, 'h-8 w-56 py-1 font-mono text-xs')} />
+          <SettingRow title="模型筛选" description="对获取的模型 ID 应用正则表达式。留空则保留全部模型。">
+            <input value={provider.modelFilter ?? ''} onChange={(e) => updateProvider(provider.id, { modelFilter: e.target.value || undefined })} placeholder="例如 ^gpt-" className={cn(inputClass, 'h-8 w-56 py-1 font-mono text-xs')} />
           </SettingRow>
         </div>
       )}
 
       <div className="flex justify-end border-t border-line pt-4">
-        <Button variant="danger" onClick={() => { if (window.confirm(`Remove ${provider.name}? Its saved key is deleted too.`)) removeProvider(provider.id) }}>
-          <Trash2 className="size-4" /> Remove provider
+        <Button variant="danger" onClick={() => { if (window.confirm(`移除 ${provider.name}？已保存的 API Key 也会删除。`)) removeProvider(provider.id) }}>
+          <Trash2 className="size-4" /> 移除服务商
         </Button>
       </div>
     </div>
@@ -270,7 +270,7 @@ export function ProvidersTab() {
           })}
         </div>
         <div className="border-t border-line p-2">
-          <Button className="w-full" onClick={(e) => setAdding(e.currentTarget)}><Plus className="size-4" /> Add provider</Button>
+          <Button className="w-full" onClick={(e) => setAdding(e.currentTarget)}><Plus className="size-4" /> 添加服务商</Button>
           <Popover anchor={adding} open={!!adding} onClose={() => setAdding(null)} className="max-h-96 w-72 overflow-y-auto">
             {availablePresets().map((preset) => (
               <MenuItem key={preset.id} onClick={() => { setSelectedId(addProvider(preset.id)); setAdding(null) }}>
@@ -282,9 +282,9 @@ export function ProvidersTab() {
       </div>
       <div className="min-w-0 flex-1 overflow-y-auto p-6">
         {runtime !== 'desktop' && (
-          <div className="mb-5 rounded-xl border border-line bg-sidebar px-4 py-3 text-[13px] leading-relaxed text-muted">Browser preview is for the local demo only. The Windows desktop build stores keys with DPAPI; this preview never saves keys in localStorage.</div>
+          <div className="mb-5 rounded-xl border border-line bg-sidebar px-4 py-3 text-[13px] leading-relaxed text-muted">浏览器预览仅供体验本地演示。Windows 桌面版使用 DPAPI 保存 API Key；此预览不会将 API Key 保存到 localStorage。</div>
         )}
-        {selected ? <ProviderEditor key={selected.id} provider={selected} /> : <p className="text-sm text-muted">No providers.</p>}
+        {selected ? <ProviderEditor key={selected.id} provider={selected} /> : <p className="text-sm text-muted">暂无服务商。</p>}
       </div>
     </div>
   )

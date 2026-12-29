@@ -12,15 +12,15 @@ export function FeaturesTab() {
   const updateFeatures = useStore((s) => s.updateFeatures)
   return (
     <div className="p-6">
-      <p className="mb-2 text-sm text-muted">Core comparison features. No agents, tools, cloud sync or model-to-model chat.</p>
-      <SettingRow title="Broadcast prompts" description="Send one message to every lane that has its broadcast antenna enabled.">
-        <Switch label="Broadcast prompts" checked={features.broadcast} onChange={(v) => updateFeatures({ broadcast: v })} />
+      <p className="mb-2 text-sm text-muted">核心对比功能。不包含智能体、工具、云同步或模型间对话。</p>
+      <SettingRow title="同时发送提示词" description="向每个已启用同时发送的模型栏发送同一条消息。">
+        <Switch label="同时发送提示词" checked={features.broadcast} onChange={(v) => updateFeatures({ broadcast: v })} />
       </SettingRow>
-      <SettingRow title="Compare replies" description="Adds a side-by-side reply, speed, length and word-difference view after a broadcast.">
-        <Switch label="Compare replies" checked={features.compare} disabled={!features.broadcast} onChange={(v) => updateFeatures({ compare: v })} />
+      <SettingRow title="回复对比" description="同时发送后，可并排对比回复、速度、长度和用词差异。">
+        <Switch label="回复对比" checked={features.compare} disabled={!features.broadcast} onChange={(v) => updateFeatures({ compare: v })} />
       </SettingRow>
-      <SettingRow title="Demo models" description="Simulated local models that need no API key and make no network requests.">
-        <Switch label="Demo models" checked={features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
+      <SettingRow title="演示模型" description="本地模拟模型，无需 API Key，也不会发起网络请求。">
+        <Switch label="演示模型" checked={features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
       </SettingRow>
     </div>
   )
@@ -35,7 +35,7 @@ function DefaultModelButton() {
   return (
     <>
       <Button onClick={(e) => setAnchor(e.currentTarget)}>
-        <span className="max-w-48 truncate">{defaultModel ? modelLabel(provider, defaultModel.modelId) : 'Automatic'}</span>
+        <span className="max-w-48 truncate">{defaultModel ? modelLabel(provider, defaultModel.modelId) : '自动'}</span>
         <ChevronDown className="size-3.5" />
       </Button>
       <ModelPicker anchor={anchor} open={!!anchor} onClose={() => setAnchor(null)} selected={defaultModel} align="end" onSelect={(ref) => updateSettings({ defaultModel: ref })} />
@@ -48,27 +48,27 @@ export function GeneralTab() {
   const update = useStore((s) => s.updateSettings)
   return (
     <div className="p-6">
-      <SettingRow title="Theme">
+      <SettingRow title="主题">
         <Segmented<Theme>
           value={settings.theme}
           onChange={(theme) => update({ theme })}
           options={[
-            { value: 'system', label: 'System' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: '跟随系统' },
+            { value: 'light', label: '浅色' },
+            { value: 'dark', label: '深色' },
           ]}
         />
       </SettingRow>
-      <SettingRow title="Send with Enter" description="When off, Enter adds a new line and Ctrl+Enter sends.">
-        <Switch label="Send with Enter" checked={settings.sendOnEnter} onChange={(v) => update({ sendOnEnter: v })} />
+      <SettingRow title="Enter 发送" description="关闭后，Enter 换行，Ctrl+Enter 发送。">
+        <Switch label="Enter 发送" checked={settings.sendOnEnter} onChange={(v) => update({ sendOnEnter: v })} />
       </SettingRow>
-      <SettingRow title="Show reply stats" description="Time to first token, total time, token count and speed under each reply.">
-        <Switch label="Show reply stats" checked={settings.showMetrics} onChange={(v) => update({ showMetrics: v })} />
+      <SettingRow title="显示回复统计" description="在每条回复下方显示首 Token 时间、总耗时、Token 数量和生成速度。">
+        <Switch label="显示回复统计" checked={settings.showMetrics} onChange={(v) => update({ showMetrics: v })} />
       </SettingRow>
-      <SettingRow title="First chat model" description="Used only when no previous lane configuration exists. New Chat always inherits the current lanes.">
+      <SettingRow title="首次对话模型" description="仅在不存在此前的模型栏配置时使用。新对话始终沿用当前模型栏。">
         <DefaultModelButton />
       </SettingRow>
-      <SettingRow title="Temperature" description="Leave on Provider default unless you know you need it. Reasoning models may reject sampling parameters.">
+      <SettingRow title="温度" description="除非确有需要，否则请使用服务商默认值。推理模型可能不支持采样参数。">
         <div className="flex items-center gap-3">
           {settings.temperature != null && (
             <>
@@ -77,11 +77,11 @@ export function GeneralTab() {
             </>
           )}
           <Button size="sm" onClick={() => update({ temperature: settings.temperature == null ? 0.7 : null })}>
-            {settings.temperature == null ? 'Provider default' : 'Reset'}
+            {settings.temperature == null ? '服务商默认' : '重置'}
           </Button>
         </div>
       </SettingRow>
-      <SettingRow title="Max output tokens" description="Upper limit for one reply. OpenAI-compatible providers send it only when their Compatibility settings allow it.">
+      <SettingRow title="输出 Token 上限" description="单次回复的输出上限。对于 OpenAI 兼容服务商，仅在兼容性设置允许时发送此参数。">
         <input
           type="number"
           min={256}
@@ -92,12 +92,12 @@ export function GeneralTab() {
         />
       </SettingRow>
       <div className="pt-4">
-        <div className="text-sm font-medium">Default instructions</div>
-        <p className="mb-2 mt-0.5 text-[13px] text-muted">Used when a lane has no instructions of its own.</p>
+        <div className="text-sm font-medium">默认提示词</div>
+        <p className="mb-2 mt-0.5 text-[13px] text-muted">模型栏未设置本栏提示词时使用。</p>
         <textarea
           value={settings.defaultSystemPrompt}
           onChange={(e) => update({ defaultSystemPrompt: e.target.value })}
-          placeholder="e.g. Be concise. Use metric units."
+          placeholder="例如：保持简洁，使用公制单位。"
           className={cn(inputClass, 'min-h-24 resize-y')}
         />
       </div>
@@ -126,13 +126,13 @@ export function DataTab() {
     <div className="p-6">
       <p className="mb-2 text-sm text-muted">
         {runtime === 'desktop'
-          ? 'Chats, attachments, settings and the Chromium profile are stored in the data folder beside the app. API keys use Windows DPAPI and are never exported.'
-          : 'Browser preview: chats stay in this browser. Secure API-key storage requires the Windows desktop build.'}
+          ? '对话、附件、设置和 Chromium 配置文件保存在应用旁的数据文件夹中。API Key 通过 Windows DPAPI 保护，且不会被导出。'
+          : '浏览器预览：对话仅保存在当前浏览器中。安全存储 API Key 需要使用 Windows 桌面版。'}
       </p>
-      <SettingRow title="Export chats" description={`Download all ${count} conversations, independent lane histories, settings and provider list as JSON.`}>
-        <Button onClick={() => downloadJson(`parallax-${new Date().toISOString().slice(0, 10)}.json`, exportSnapshot())}><Download className="size-4" /> Export</Button>
+      <SettingRow title="导出对话" description={`以 JSON 格式下载全部 ${count} 个对话、各模型栏的独立历史、设置和服务商列表。`}>
+        <Button onClick={() => downloadJson(`parallax-${new Date().toISOString().slice(0, 10)}.json`, exportSnapshot())}><Download className="size-4" /> 导出</Button>
       </SettingRow>
-      <SettingRow title="Import chats" description="Add conversations from a Parallax export. Existing chats are kept; API keys are never imported.">
+      <SettingRow title="导入对话" description="从 Parallax 导出文件添加对话。保留现有对话，绝不导入 API Key。">
         <>
           <input
             ref={fileInput}
@@ -145,23 +145,23 @@ export function DataTab() {
               if (!file) return
               try {
                 const data = JSON.parse(await file.text()) as ImportFile
-                if (data.app !== 'parallax' || !Array.isArray(data.sessions)) throw new Error('This is not a Parallax export.')
+                if (data.app !== 'parallax' || !Array.isArray(data.sessions)) throw new Error('这不是 Parallax 导出文件。')
                 const added = importSnapshot(data.sessions, data.providers, data.conversations)
-                setMessage(`Imported ${added} conversation${added === 1 ? '' : 's'}.`)
+                setMessage(`已导入 ${added} 个对话。`)
               } catch (err) {
-                setMessage(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+                setMessage(`导入失败：${err instanceof Error ? err.message : String(err)}`)
               }
             }}
           />
-          <Button onClick={() => fileInput.current?.click()}><Upload className="size-4" /> Import</Button>
+          <Button onClick={() => fileInput.current?.click()}><Upload className="size-4" /> 导入</Button>
         </>
       </SettingRow>
       {message && <p className="py-2 text-sm text-muted">{message}</p>}
-      <SettingRow title="Delete all chats" description="Removes every conversation and every independent model history. Providers, keys and settings stay.">
-        <Button variant="danger" onClick={() => { if (window.confirm('Delete all chats? This cannot be undone.')) deleteAllConversations() }}>Delete all</Button>
+      <SettingRow title="删除全部对话" description="删除所有对话及各模型栏的独立历史，保留服务商、API Key 和设置。">
+        <Button variant="danger" onClick={() => { if (window.confirm('删除全部对话？此操作无法撤销。')) deleteAllConversations() }}>全部删除</Button>
       </SettingRow>
-      <SettingRow title="Reset settings" description="Restores general and comparison settings to their defaults.">
-        <Button variant="danger" onClick={() => { if (window.confirm('Reset all settings to their defaults?')) resetSettings() }}>Reset</Button>
+      <SettingRow title="重置设置" description="将通用和对比设置恢复为默认值。">
+        <Button variant="danger" onClick={() => { if (window.confirm('将所有设置恢复为默认值？')) resetSettings() }}>重置</Button>
       </SettingRow>
     </div>
   )
@@ -178,14 +178,14 @@ export function AboutTab() {
         <Logo className="size-14" />
         <div>
           <div className="text-xl font-semibold">Parallax</div>
-          <div className="text-sm text-muted">Version {__APP_VERSION__} · {runtime === 'desktop' ? `Windows portable (Electron ${bridge?.versions.electron})` : 'browser preview'}</div>
+          <div className="text-sm text-muted">版本 {__APP_VERSION__} · {runtime === 'desktop' ? `Windows 便携版（Electron ${bridge?.versions.electron}）` : '浏览器预览'}</div>
         </div>
       </div>
-      <p className="max-w-xl text-sm leading-relaxed text-muted">One prompt, many independent model contexts. No accounts, agents, MCP, knowledge base, cloud sync, telemetry or automatic updates.</p>
-      <p className="max-w-xl text-sm leading-relaxed text-muted">Messages go only to the providers you configure. API keys stay in the Windows main process and are bound to their saved base URL.</p>
+      <p className="max-w-xl text-sm leading-relaxed text-muted">一次提问，多个独立的模型上下文。不包含账号、智能体、MCP、知识库、云同步、遥测和自动更新。</p>
+      <p className="max-w-xl text-sm leading-relaxed text-muted">消息只会发送给你配置的服务商。API Key 保留在 Windows 主进程中，并与保存时的 Base URL 绑定。</p>
       <div className="flex flex-wrap gap-2">
-        <LinkButton href={REPO_URL}>Upstream source</LinkButton>
-        <LinkButton href={`${REPO_URL}/issues`}>Report an upstream issue</LinkButton>
+        <LinkButton href={REPO_URL}>上游源码</LinkButton>
+        <LinkButton href={`${REPO_URL}/issues`}>报告上游问题</LinkButton>
       </div>
     </div>
   )

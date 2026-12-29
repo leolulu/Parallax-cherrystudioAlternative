@@ -75,7 +75,7 @@ export function ModelPicker({
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search models"
+          placeholder="搜索模型"
           className="h-7 w-full bg-transparent text-sm outline-none placeholder:text-subtle"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && filtered[0]) {
@@ -88,7 +88,7 @@ export function ModelPicker({
       <div className="max-h-80 overflow-y-auto py-1">
         {filtered.length === 0 && (
           <div className="px-3 py-4 text-center text-sm text-muted">
-            {ready.length === 0 ? 'No models available yet.' : 'No models match.'}
+            {ready.length === 0 ? '暂无可用模型。' : '没有匹配的模型。'}
           </div>
         )}
         {filtered.map(({ provider, models }) => (
@@ -133,7 +133,7 @@ export function ModelPicker({
                 <KeyRound className="size-3.5" />
                 <span className="flex-1 truncate">{provider.name}</span>
                 <span className="text-xs text-accent">
-                  {provider.models.length || !provider.requiresKey ? 'Set up' : 'Add key'}
+                  {provider.models.length || !provider.requiresKey ? '配置' : '添加 API Key'}
                 </span>
               </button>
             ))}
@@ -150,7 +150,7 @@ export function ModelPicker({
           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-muted hover:bg-hover hover:text-fg"
         >
           <Settings2 className="size-3.5" />
-          Manage providers
+          管理服务商
         </button>
       </div>
     </Popover>

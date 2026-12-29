@@ -1,29 +1,31 @@
 # Parallax
 
-Personal, local-first Windows client for asking several models the same question while keeping every model's context independent. Based on [Houchen181/Parallax](https://github.com/Houchen181/parallax) at commit `eae0d3a307487cc31ec60f7ee93b2e25ae6c40e0` (MIT). Thanks to Houchen181 and the original contributors.
+面向个人使用的本地优先 Windows 客户端：向多个模型提出同一个问题，同时保持各模型的上下文完全独立。基于 [Houchen181/Parallax](https://github.com/Houchen181/parallax) 的 `eae0d3a307487cc31ec60f7ee93b2e25ae6c40e0` 提交开发，遵循 MIT 许可证。感谢 Houchen181 及原项目贡献者。
 
-## What it does
+## 功能特性
 
-- One sidebar history entry restores an entire multi-model conversation.
-- Each lane has its own provider, model, messages, system instructions and Reasoning Effort.
-- **New Chat** clones the current lane order, model configuration and broadcast switches, then clears only the new conversation's messages.
-- Broadcast prompts, per-lane opt-out, single-lane follow-up, regenerate, stop, response metrics and reply comparison.
-- OpenAI-compatible **Chat Completions** and **Responses API**, multiple custom providers and manual or fetched model lists.
-- Clipboard screenshots, PNG/JPEG/WebP/GIF images, PDF, DOCX, UTF-8 text and source-code attachments.
-- PDF and DOCX text is extracted locally. Scanned PDFs without text are rejected explicitly; no document is uploaded to an extraction service.
-- Streaming Markdown, code highlighting, LaTeX, local demo models and JSON import/export without credentials.
+- 侧栏中的一条历史记录可恢复整组多模型对话。
+- 每个分栏都有独立的服务商、模型、消息记录、系统提示词和推理强度。
+- **新对话**会继承当前分栏顺序、模型配置和同时发送开关，仅清空消息内容。
+- 支持同时发送、单栏退出同时发送、单栏追问、重新生成、停止生成、响应统计和回复对比。
+- 支持 OpenAI 兼容的 **Chat Completions** 与 **Responses API**、多个自定义服务商，以及手动添加或自动获取模型列表。
+- 支持剪贴板截图、PNG/JPEG/WebP/GIF 图片、PDF、DOCX、UTF-8 文本和源代码附件。
+- PDF 和 DOCX 均在本地提取文本；不含文本的扫描版 PDF 会明确报错，文档不会上传到第三方提取服务。
+- 支持流式 Markdown、代码高亮、LaTeX、本地演示模型，以及不含凭据的 JSON 导入和导出。
 
-There is no account system, ChatGPT OAuth, Agent, MCP, knowledge base, model-to-model chat, background web server, cloud sync, telemetry or automatic updater.
+不包含账号体系、ChatGPT OAuth、Agent、MCP、知识库、模型间对话、后台 Web 服务、云同步、遥测或自动更新。
 
-## Download
+## 下载
 
-Download `Parallax-<version>-win-x64.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/leolulu/Parallax-cherrystudioAlternative/releases). Every push to `main` publishes a separate `dev-<commit>` prerelease automatically. Verify the ZIP, extract the complete directory, and run `Parallax.exe` without administrator privileges. Keep the DLLs, `resources` and `locales` beside the executable.
+从 [GitHub Releases](https://github.com/leolulu/Parallax-cherrystudioAlternative/releases) 下载 `Parallax-<version>-win-x64.zip` 和 `SHA256SUMS.txt`。每次推送到 `main` 分支都会自动发布一个独立的 `dev-<commit>` 预发布版本。
 
-Generated applications, ZIPs, dependencies and runtime data are not stored in the source repository.
+校验 ZIP 后完整解压，无需管理员权限，直接运行 `Parallax.exe`。请保留 EXE 同目录下的 DLL、`resources` 和 `locales` 等全部配套文件。
 
-## Build from source
+源码仓库不保存应用程序、ZIP、依赖或运行数据等构建产物。
 
-Do not use an upstream prebuilt installer. Build from this source with the existing Node.js 24+ and pnpm toolchain:
+## 从源码构建
+
+请勿使用上游预编译安装包。使用现有的 Node.js 24+ 和 pnpm 工具链，从本仓库源码构建：
 
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
@@ -32,59 +34,59 @@ pnpm test
 pnpm run dist:win
 ```
 
-The install command writes project-local dependencies only. `electron:fetch` downloads Electron for packaging; it does not launch the app. Build output:
+依赖安装到项目目录内。`electron:fetch` 仅下载打包所需的 Electron，不会启动应用。构建输出：
 
 ```text
 release/Parallax-0.5.0-win-x64.zip
 release/win-unpacked/Parallax.exe
 ```
 
-Unzip to a writable directory. After launch, chats, attachments, settings, Chromium profile data and DPAPI-encrypted `api-keys.json` stay in that directory's `data` folder. No AppData fallback is used.
+请解压到具有写入权限的目录。启动后，对话、附件、设置、Chromium 配置文件和经 DPAPI 加密的 `api-keys.json` 均保存在该目录的 `data` 文件夹中，不会回退到 AppData。
 
-The build creates artifacts without launching the application. Verify the ZIP hash in `SHA256SUMS.txt` before distribution. Both `release` and `dist` are ignored generated-output directories.
+构建过程不会启动应用。分发前请根据 `SHA256SUMS.txt` 校验 ZIP。`release` 和 `dist` 均为已被 Git 忽略的构建输出目录。
 
-## Provider security
+## 服务商与密钥安全
 
-- API keys are sealed with Windows DPAPI in the main process. If encryption is unavailable, saving fails instead of falling back to Base64.
-- A key is bound to its provider ID and normalized base URL. Changing the URL requires saving the key again.
-- Remote providers require HTTPS. Plain HTTP is accepted only for `localhost`, `127.0.0.1` or `[::1]`.
-- Redirects are disabled, and authentication headers can be attached only by the main process.
-- The sandboxed renderer has context isolation, no Node integration, a restrictive CSP and no direct credential access.
-- Model-output remote images are not loaded automatically.
+- API Key 在主进程中使用 Windows DPAPI 加密。加密不可用时保存会直接失败，不会降级为 Base64。
+- 每个密钥都绑定服务商 ID 和规范化 Base URL；修改 URL 后必须重新保存密钥。
+- 远程服务商必须使用 HTTPS，仅 `localhost`、`127.0.0.1` 或 `[::1]` 允许使用 HTTP。
+- 禁止重定向，认证请求头只能由主进程添加。
+- 沙箱渲染进程启用上下文隔离，禁用 Node 集成，采用严格的 CSP，且无法直接读取凭据。
+- 模型回复中的远程图片不会自动加载。
 
-## Development
+## 开发
 
 ```bash
 pnpm dev
 ```
 
-Starts a loopback-only browser preview. It supports the local demo and UI checks, but never saves API keys or sends provider requests.
+启动仅监听回环地址的浏览器预览。预览支持本地演示和界面检查，不会保存 API Key，也不会发送真实服务商请求。
 
 ```bash
 pnpm dev:desktop
 ```
 
-Explicitly launches Electron for desktop development.
+显式启动 Electron 桌面开发环境。
 
-## Repository layout
+## 仓库结构
 
 ```text
-.github/workflows/   Source checks and Windows release automation
-build/               Application icons required by the build
-scripts/             Local build, development and hashing scripts
-src/main/            Electron main process, security boundary and local key store
-src/preload/         Minimal context-isolated IPC bridge
-src/renderer/        React interface, independent sessions and provider adapters
-src/shared/          Contracts shared by main, preload and renderer
+.github/workflows/   源码检查与 Windows 发布自动化
+build/               构建所需的应用图标
+scripts/             本地构建、开发与哈希脚本
+src/main/            Electron 主进程、安全边界与本地密钥存储
+src/preload/         最小化的上下文隔离 IPC 桥接层
+src/renderer/        React 界面、独立会话与服务商适配器
+src/shared/          主进程、预加载脚本与渲染进程共享的契约
 ```
 
-`node_modules`, `dist`, `release`, `run`, `data`, caches and test output are local-only generated content covered by `.gitignore`.
+`node_modules`、`dist`、`release`、`run`、`data`、缓存和测试输出均为本地生成内容，已纳入 `.gitignore`。
 
-## CI and releases
+## CI 与发布
 
-- Pushes to `main` and pull requests run the dependency audit, tests and production compilation on Windows.
-- Manually running **Windows release** builds an x64 ZIP and uploads it with its SHA-256 as a workflow artifact without publishing a Release.
-- Every push to `main` builds and publishes a separate `dev-<commit>` prerelease containing that commit's ZIP and `SHA256SUMS.txt`.
-- Release tags and titles are derived automatically from the commit SHA; no manual tagging or version bump is required.
-- Re-running a commit's release workflow updates that commit's existing release assets instead of creating a duplicate release.
-- The release job uses the built-in `GITHUB_TOKEN` and GitHub CLI. All third-party Actions are pinned to full commit SHAs.
+- 推送到 `main` 和提交 Pull Request 时，会在 Windows 环境运行依赖审计、测试和生产构建。
+- 手动运行 **Windows release** 工作流时，会构建 x64 ZIP，并将 ZIP 与 SHA-256 作为工作流 Artifact 上传，不发布 Release。
+- 每次推送到 `main` 都会构建并发布独立的 `dev-<commit>` 预发布，包含该提交对应的 ZIP 和 `SHA256SUMS.txt`。
+- Release 标签和标题根据提交 SHA 自动生成，无需手动打标签或递增版本号。
+- 重跑同一提交的发布工作流会更新该提交已有的 Release 资产，不会重复创建 Release。
+- 发布任务使用内置 `GITHUB_TOKEN` 和 GitHub CLI，所有第三方 Actions 均固定到完整提交 SHA。

@@ -79,7 +79,7 @@ describe('KeyStore', () => {
     await keys.load()
 
     expect(() => keys.keyFor('openai', new URL('https://api.openai.com/v1/models'), openaiAuth.baseUrl)).toThrow(
-      /without OS encryption/,
+      /未使用操作系统加密/,
     )
     expect(decrypt).not.toHaveBeenCalled()
   })
@@ -88,12 +88,12 @@ describe('KeyStore', () => {
     const keys = new KeyStore(join(dir, 'paths.json'), seal, unseal)
     await keys.set('openai', 'key-one', openaiAuth.baseUrl)
 
-    expect(() => prepareUpstream(request('https://api.openai.com/v2/chat/completions', openaiAuth), keys)).toThrow(/locked to/)
-    expect(() => prepareUpstream(request('https://api.openai.com/v1-other/models', openaiAuth), keys)).toThrow(/locked to/)
-    expect(() => prepareUpstream(request('https://evil.example/v1/models', openaiAuth), keys)).toThrow(/locked to/)
+    expect(() => prepareUpstream(request('https://api.openai.com/v2/chat/completions', openaiAuth), keys)).toThrow(/仅限用于/)
+    expect(() => prepareUpstream(request('https://api.openai.com/v1-other/models', openaiAuth), keys)).toThrow(/仅限用于/)
+    expect(() => prepareUpstream(request('https://evil.example/v1/models', openaiAuth), keys)).toThrow(/仅限用于/)
     expect(() =>
       prepareUpstream(request('https://api.openai.com/v1/models', { ...openaiAuth, baseUrl: 'https://api.openai.com/v2' }), keys),
-    ).toThrow(/base URL changed/)
+    ).toThrow(/Base URL 已更改/)
     expect(keys.keyFor('openai', new URL('https://api.openai.com/v1/models'), `${openaiAuth.baseUrl}/`)).toBe('key-one')
   })
 
@@ -136,13 +136,13 @@ describe('prepareUpstream', () => {
     for (const host of ['localhost:1234', '127.0.0.1:1234', '[::1]:1234']) {
       expect(prepareUpstream(request(`http://${host}/v1/models`), keys).url).toBe(`http://${host}/v1/models`)
     }
-    expect(() => prepareUpstream(request('http://api.example.com/v1/models'), keys)).toThrow(/Remote HTTP/)
-    expect(() => prepareUpstream(request('http://127.0.0.2:1234/v1/models'), keys)).toThrow(/Remote HTTP/)
-    expect(() => prepareUpstream(request('https://user:pass@api.example.com/v1/models'), keys)).toThrow(/credentials/)
+    expect(() => prepareUpstream(request('http://api.example.com/v1/models'), keys)).toThrow(/远程 HTTP/)
+    expect(() => prepareUpstream(request('http://127.0.0.2:1234/v1/models'), keys)).toThrow(/远程 HTTP/)
+    expect(() => prepareUpstream(request('https://user:pass@api.example.com/v1/models'), keys)).toThrow(/凭据/)
 
-    await expect(keys.set('openai', 'key', 'https://user:pass@api.example.com/v1')).rejects.toThrow(/credentials/)
-    await expect(keys.set('openai', 'key', 'https://api.example.com/v1?key=value')).rejects.toThrow(/query or fragment/)
-    await expect(keys.set('openai', 'key', 'https://api.example.com/v1#fragment')).rejects.toThrow(/query or fragment/)
+    await expect(keys.set('openai', 'key', 'https://user:pass@api.example.com/v1')).rejects.toThrow(/凭据/)
+    await expect(keys.set('openai', 'key', 'https://api.example.com/v1?key=value')).rejects.toThrow(/查询参数或片段/)
+    await expect(keys.set('openai', 'key', 'https://api.example.com/v1#fragment')).rejects.toThrow(/查询参数或片段/)
   })
 
   it('validates methods, headers, auth headers and the 64 MiB body limit', () => {

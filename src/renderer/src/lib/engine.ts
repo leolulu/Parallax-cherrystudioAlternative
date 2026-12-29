@@ -47,7 +47,7 @@ export function sendPrompt(text: string, sessionIds: string[], attachments: Atta
   const targets = sessionIds.filter((id) => state.sessions[id] && !controllers.has(id))
   if (targets.length === 0) return
   const broadcastId = targets.length > 1 ? newId() : undefined
-  const title = prompt || (attachments[0] ? titleFromText(attachments[0].name) : 'New chat')
+  const title = prompt || (attachments[0] ? titleFromText(attachments[0].name) : '新对话')
   for (const id of targets) {
     state.addMessage(id, {
       id: newId(),
@@ -129,8 +129,8 @@ class DeltaBuffer {
 }
 
 function refusalNotice(refusal: NonNullable<ChatResult['refusal']>): string {
-  const category = refusal.category ? ` (${refusal.category.replace(/_/g, ' ')})` : ''
-  return `The model declined to answer${category}.${refusal.explanation ? ` ${refusal.explanation}` : ''}`
+  const category = refusal.category ? `（${refusal.category.replace(/_/g, ' ')}）` : ''
+  return `模型拒绝回答${category}。${refusal.explanation ? refusal.explanation : ''}`
 }
 
 function describeError(err: unknown): string {
@@ -158,14 +158,14 @@ async function generate(sessionId: string, participant: Participant, signal: Abo
 
   const problem = providerProblem(state, provider)
   if (problem || !provider) {
-    store().patchMessage(sessionId, messageId, { status: 'error', error: problem ?? 'Unknown provider.' })
+    store().patchMessage(sessionId, messageId, { status: 'error', error: problem ?? '未知服务商。' })
     return
   }
   const hasImages = history.some((m) => m.attachments?.some((a) => a.kind === 'image'))
   if (hasImages && !provider.supportsImages) {
     store().patchMessage(sessionId, messageId, {
       status: 'error',
-      error: `${provider.name} does not have image input enabled. Enable “Supports image input” only if this model accepts images; the attachment was not sent.`,
+      error: `${provider.name} 未启用图像输入。仅当此模型支持图像时才启用“支持图像输入”；附件尚未发送。`,
     })
     return
   }

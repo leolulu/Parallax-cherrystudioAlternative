@@ -47,7 +47,7 @@ function normalize(turns: ChatTurn[], fillers: { opening: string; nudge: string 
 
 export function autoTitle(text: string): string {
   const line = text.trim().split('\n')[0].replace(/\s+/g, ' ')
-  return line.length > 52 ? `${line.slice(0, 51)}…` : line || 'New chat'
+  return line.length > 52 ? `${line.slice(0, 51)}…` : line || '新对话'
 }
 
 export function estimateTokens(text: string): number {

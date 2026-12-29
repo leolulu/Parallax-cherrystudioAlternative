@@ -140,7 +140,7 @@ describe('independent broadcast contexts', () => {
       { id: 'image', name: 'screen.png', kind: 'image', mimeType: 'image/png', dataUrl: 'data:image/png;base64,AA==', size: 1 },
     ])
     await vi.waitFor(() => expect(useStore.getState().sessions.ok.messages.at(-1)?.status).toBe('error'))
-    expect(useStore.getState().sessions.ok.messages.at(-1)?.error).toContain('attachment was not sent')
+    expect(useStore.getState().sessions.ok.messages.at(-1)?.error).toContain('附件尚未发送')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

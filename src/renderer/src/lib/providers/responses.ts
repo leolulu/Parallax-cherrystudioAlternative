@@ -29,7 +29,7 @@ interface StreamEvent {
 }
 
 function endpoint(provider: ProviderConfig): string {
-  if (!provider.baseUrl) throw new ProviderError(`Set a base URL for ${provider.name} in Settings → Providers.`)
+  if (!provider.baseUrl) throw new ProviderError(`请在“设置 → 服务商”中为 ${provider.name} 设置 Base URL。`)
   return provider.baseUrl.replace(/\/+$/, '') + '/responses'
 }
 
@@ -43,9 +43,9 @@ function connectionError(provider: ProviderConfig, err: unknown): ProviderError 
   const reason = err instanceof Error ? err.message : String(err)
   const hint =
     runtime === 'web' && typeof window !== 'undefined'
-      ? ' The provider may not allow requests from a web page; the desktop app does not have this limit.'
+      ? '服务商可能不允许网页发起请求；桌面应用不受此限制。'
       : ''
-  return new ProviderError(`Could not reach ${provider.baseUrl}: ${reason}.${hint}`)
+  return new ProviderError(`无法连接 ${provider.baseUrl}：${reason}。${hint}`)
 }
 
 function textWithDocuments(turn: ChatTurn): string {
@@ -70,13 +70,13 @@ function input(request: ChatRequest): Array<Record<string, unknown>> {
 }
 
 function providerError(provider: ProviderConfig, error: ResponseError | null | undefined): ProviderError {
-  return new ProviderError(`${provider.name}: ${error?.message ?? 'Unknown error'}`, undefined, error?.code ?? undefined)
+  return new ProviderError(`${provider.name}：${error?.message ?? '未知错误'}`, undefined, error?.code ?? undefined)
 }
 
 function incompleteNotice(reason: string | undefined): string {
-  if (reason === 'max_output_tokens') return 'The reply reached its output limit.'
-  if (reason === 'content_filter') return 'Part of this reply was filtered.'
-  return `The reply stopped early${reason ? ` (${reason})` : ''}.`
+  if (reason === 'max_output_tokens') return '回答已达到输出 Token 上限。'
+  if (reason === 'content_filter') return '部分回答被过滤。'
+  return `回答提前结束${reason ? `（${reason}）` : ''}。`
 }
 
 export async function streamResponses(request: ChatRequest, handlers: StreamHandlers): Promise<ChatResult> {
@@ -106,7 +106,7 @@ export async function streamResponses(request: ChatRequest, handlers: StreamHand
     throw connectionError(provider, err)
   }
   if (!response.ok) throw new ProviderError(await describeHttpError(response), response.status)
-  if (!response.body) throw new ProviderError(`${provider.name} returned an empty response.`)
+  if (!response.body) throw new ProviderError(`${provider.name} 返回了空响应。`)
 
   const result: ChatResult = {}
   let finished = false
@@ -166,6 +166,6 @@ export async function streamResponses(request: ChatRequest, handlers: StreamHand
     if (isAbortError(err) || request.signal.aborted) throw abortError()
     throw err
   }
-  if (!finished) throw new ProviderError(`The connection closed before ${provider.name} finished the reply.`)
+  if (!finished) throw new ProviderError(`连接在 ${provider.name} 完成回答前关闭。`)
   return result
 }

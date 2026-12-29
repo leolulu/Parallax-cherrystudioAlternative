@@ -41,18 +41,18 @@ export function NewCompareDialog() {
   }
 
   return (
-    <Dialog open={open} onClose={close} title="Compare models side by side" className="max-w-2xl">
+    <Dialog open={open} onClose={close} title="模型对比" className="max-w-2xl">
       <div className="flex min-h-0 flex-col gap-4 p-5">
         <p className="text-sm text-muted">
-          Each model gets an independent context in one shared history entry. New Chat will reuse this exact lane configuration.
-          Pick up to {MAX_PANES}.
+          每个模型都有独立上下文，并归入同一条历史记录。新对话将沿用完全相同的分栏配置。
+          最多可选择 {MAX_PANES} 个模型。
         </p>
         <div className="max-h-[45vh] space-y-3 overflow-y-auto rounded-xl border border-line p-2">
           {ready.length === 0 && (
             <div className="p-4 text-center text-sm text-muted">
-              No models available.{' '}
+              暂无可用模型。{' '}
               <button type="button" className="text-accent underline" onClick={() => (close(), openSettings('providers'))}>
-                Add an API key
+                添加 API Key
               </button>
             </div>
           )}
@@ -90,22 +90,22 @@ export function NewCompareDialog() {
           ))}
         </div>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">First message (optional)</span>
+          <span className="mb-1 block text-xs font-medium text-muted">首条消息（可选）</span>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask all of them the same question…"
+            placeholder="向所有模型提出同一个问题…"
             className={cn(inputClass, 'min-h-20 resize-y')}
           />
         </label>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">{selected.length} selected</span>
+          <span className="text-sm text-muted">已选择 {selected.length} 个</span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={close}>
-              Cancel
+              取消
             </Button>
             <Button variant="primary" disabled={selected.length < 2} onClick={start}>
-              Open {selected.length || ''} chats
+              打开 {selected.length || ''} 个对话
             </Button>
           </div>
         </div>

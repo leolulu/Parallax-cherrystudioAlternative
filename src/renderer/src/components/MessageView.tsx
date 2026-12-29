@@ -9,7 +9,7 @@ import { Avatar, Button, IconButton, cn } from './ui'
 
 function TypingDots() {
   return (
-    <div className="flex h-7 items-center gap-1" aria-label="Waiting for a reply">
+    <div className="flex h-7 items-center gap-1" aria-label="等待回复">
       <span className="typing-dot size-1.5 rounded-full bg-muted" />
       <span className="typing-dot size-1.5 rounded-full bg-muted" />
       <span className="typing-dot size-1.5 rounded-full bg-muted" />
@@ -28,7 +28,7 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
         className="inline-flex items-center gap-1.5 rounded-md py-0.5 text-[13px] text-muted hover:text-fg"
       >
         <Brain className="size-3.5" />
-        {live ? 'Thinking…' : 'Thinking'}
+        {live ? '思考中…' : '思考过程'}
         <ChevronRight className={cn('size-3.5 transition-transform', expanded && 'rotate-90')} />
       </button>
       {expanded && (
@@ -93,10 +93,10 @@ function UserMessage({ message, sessionId, canEdit }: { message: Message; sessio
           />
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-              Cancel
+              取消
             </Button>
             <Button size="sm" variant="primary" onClick={submit} disabled={!draft.trim() && !message.attachments?.length}>
-              Send
+              发送
             </Button>
           </div>
         </div>
@@ -118,13 +118,13 @@ function UserMessage({ message, sessionId, canEdit }: { message: Message; sessio
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-accent hover:bg-accent-soft"
           >
             <GitCompareArrows className="size-3.5" />
-            Compare {broadcastSize} replies
+            对比 {broadcastSize} 条回复
           </button>
         )}
         <span className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
           <CopyButton text={message.content} />
           {canEdit && (
-            <IconButton label="Edit and resend" className="size-7" onClick={() => setDraft(message.content)}>
+            <IconButton label="编辑并重新发送" className="size-7" onClick={() => setDraft(message.content)}>
               <Pencil className="size-3.5" />
             </IconButton>
           )}
@@ -148,7 +148,7 @@ function AssistantMessage({
   const showMetrics = useStore((s) => s.settings.showMetrics)
   const patchMessage = useStore((s) => s.patchMessage)
   const openSettings = useStore((s) => s.openSettings)
-  const name = participant?.name ?? message.model?.label ?? 'Assistant'
+  const name = participant?.name ?? message.model?.label ?? '助手'
   const color = participant?.color ?? '#8f8f8f'
   const streaming = message.status === 'streaming'
   const metrics = showMetrics && !streaming ? metricParts(message.metrics) : []
@@ -185,12 +185,12 @@ function AssistantMessage({
             <div className="flex gap-2">
               {needsSettings && (
                 <Button size="sm" variant="secondary" onClick={() => openSettings('providers')}>
-                  Open settings
+                  打开设置
                 </Button>
               )}
               {canRegenerate && (
                 <Button size="sm" variant="secondary" onClick={() => regenerate(sessionId, message.id)}>
-                  <RotateCcw className="size-3.5" /> Retry
+                  <RotateCcw className="size-3.5" /> 重试
                 </Button>
               )}
             </div>
@@ -209,19 +209,19 @@ function AssistantMessage({
           </div>
         )}
 
-        {message.status === 'stopped' && <div className="mt-1 text-xs text-subtle">Stopped</div>}
+        {message.status === 'stopped' && <div className="mt-1 text-xs text-subtle">已停止</div>}
 
         {!streaming && (
           <div className="mt-1 flex min-h-7 flex-wrap items-center gap-x-1 gap-y-0.5">
             <span className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {message.content && <CopyButton text={message.content} />}
               {canRegenerate && message.status !== 'error' && (
-                <IconButton label="Regenerate" className="size-7" onClick={() => regenerate(sessionId, message.id)}>
+                <IconButton label="重新生成" className="size-7" onClick={() => regenerate(sessionId, message.id)}>
                   <RotateCcw className="size-3.5" />
                 </IconButton>
               )}
               <IconButton
-                label={message.starred ? 'Unstar' : 'Star this reply'}
+                label={message.starred ? '取消收藏' : '收藏此回复'}
                 className="size-7"
                 onClick={() => patchMessage(sessionId, message.id, { starred: !message.starred })}
               >

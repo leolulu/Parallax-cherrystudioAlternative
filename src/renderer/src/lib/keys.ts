@@ -9,7 +9,7 @@ export async function listSavedKeys(): Promise<Record<string, string>> {
 }
 
 export async function saveKey(providerId: string, key: string, baseUrl: string): Promise<void> {
-  if (!bridge) throw new Error('Secure API-key storage requires the Windows desktop app.')
+  if (!bridge) throw new Error('API Key 的安全存储需要 Windows 桌面应用。')
   return bridge.keys.set(providerId, key, baseUrl)
 }
 

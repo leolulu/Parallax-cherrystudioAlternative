@@ -33,14 +33,14 @@ let mainWindow: BrowserWindow | null = null
 
 function seal(plain: string): Sealed {
   if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error('Windows DPAPI is unavailable; the API key was not saved')
+    throw new Error('Windows DPAPI 不可用；API Key 未保存')
   }
   return { data: safeStorage.encryptString(plain).toString('base64'), encrypted: true }
 }
 
 function unseal(stored: Sealed): string {
-  if (!stored.encrypted) throw new Error('Legacy unencrypted API keys must be saved again')
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows DPAPI is unavailable')
+  if (!stored.encrypted) throw new Error('旧版未加密 API Key 必须重新保存')
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows DPAPI 不可用')
   return safeStorage.decryptString(Buffer.from(stored.data, 'base64'))
 }
 
@@ -64,7 +64,7 @@ function isTrustedSender(event: IpcMainInvokeEvent): boolean {
 
 function handle(channel: string, fn: (event: IpcMainInvokeEvent, ...args: never[]) => unknown) {
   ipcMain.handle(channel, (event, ...args: unknown[]) => {
-    if (!isTrustedSender(event)) throw new Error('Blocked IPC call from an untrusted page')
+    if (!isTrustedSender(event)) throw new Error('已阻止来自不受信任页面的 IPC 调用')
     return fn(event, ...(args as never[]))
   })
 }
@@ -76,7 +76,7 @@ function registerIpc() {
 
   handle('http:start', (event, request: HttpRequest) => {
     const { url, init } = prepareUpstream(request, keys)
-    if (inflight.has(request.id)) throw new Error('A request with this id is already running')
+    if (inflight.has(request.id)) throw new Error('相同 ID 的请求已在运行')
     const controller = new AbortController()
     inflight.set(request.id, controller)
     void runRequest(event.sender, request.id, url, init, controller)
@@ -194,7 +194,7 @@ function buildMenu() {
     { role: 'fileMenu' },
     { role: 'editMenu' },
     {
-      label: 'View',
+      label: '视图',
       submenu: [
         { role: 'reload' },
         { role: 'toggleDevTools' },
@@ -208,10 +208,10 @@ function buildMenu() {
     },
     { role: 'windowMenu' },
     {
-      label: 'Help',
+      label: '帮助',
       submenu: [
-        { label: 'Parallax on GitHub', click: () => void openExternalSafe(REPO_URL) },
-        { label: 'Report an issue', click: () => void openExternalSafe(`${REPO_URL}/issues`) },
+        { label: 'GitHub 上的 Parallax', click: () => void openExternalSafe(REPO_URL) },
+        { label: '报告问题', click: () => void openExternalSafe(`${REPO_URL}/issues`) },
       ],
     },
   ]

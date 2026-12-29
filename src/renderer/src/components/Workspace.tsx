@@ -11,7 +11,7 @@ function AddLane() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <div className="flex w-12 shrink-0 items-start justify-center border-l border-line pt-2">
-      <IconButton label="Add a model to this conversation" onClick={(e) => setAnchor(e.currentTarget)}>
+      <IconButton label="向此对话添加模型" onClick={(e) => setAnchor(e.currentTarget)}>
         <Plus className="size-4" />
       </IconButton>
       <ModelPicker anchor={anchor} open={!!anchor} onClose={() => setAnchor(null)} onSelect={addLane} align="end" />
@@ -28,10 +28,10 @@ export function Workspace() {
 
   const leading = sidebarOpen ? null : (
     <>
-      <IconButton label="Show sidebar (Ctrl+B)" onClick={toggleSidebar}>
+      <IconButton label="显示侧边栏（Ctrl+B）" onClick={toggleSidebar}>
         <PanelLeft className="size-4" />
       </IconButton>
-      <IconButton label="New chat (Ctrl+N)" onClick={() => newChat()}>
+      <IconButton label="新对话（Ctrl+N）" onClick={() => newChat()}>
         <SquarePen className="size-4" />
       </IconButton>
     </>
