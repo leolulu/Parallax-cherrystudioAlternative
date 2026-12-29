@@ -201,7 +201,17 @@ function MessageList({ session, compact }: { session: Session; compact: boolean 
   )
 }
 
-export function ChatPane({ sessionId, multi, leading }: { sessionId: string; multi: boolean; leading?: ReactNode }) {
+export function ChatPane({
+  sessionId,
+  multi,
+  leading,
+  trailing,
+}: {
+  sessionId: string
+  multi: boolean
+  leading?: ReactNode
+  trailing?: ReactNode
+}) {
   const session = useStore((s) => s.sessions[sessionId])
   const conversation = useStore((s) => s.conversations[s.sessions[sessionId]?.conversationId ?? ''])
   const focused = useStore((s) => s.focusedPane === sessionId)
@@ -256,6 +266,7 @@ export function ChatPane({ sessionId, multi, leading }: { sessionId: string; mul
         )}
         <PaneMenu session={session} conversation={conversation} onRename={() => setRenaming(true)} />
         {multi && <IconButton label="移除此模型分栏" onClick={removeLane}><X className="size-4" /></IconButton>}
+        {trailing}
       </header>
       <div className="min-h-0 flex-1"><MessageList session={session} compact={multi} /></div>
     </section>
