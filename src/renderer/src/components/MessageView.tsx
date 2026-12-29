@@ -138,11 +138,13 @@ function AssistantMessage({
   message,
   sessionId,
   participant,
+  compact,
   canRegenerate,
 }: {
   message: Message
   sessionId: string
   participant?: Participant
+  compact: boolean
   canRegenerate: boolean
 }) {
   const showMetrics = useStore((s) => s.settings.showMetrics)
@@ -155,12 +157,15 @@ function AssistantMessage({
   const needsSettings = message.error?.includes('Settings →') || message.error?.includes('image input')
 
   return (
-    <div className="group flex gap-3">
-      <div className="pt-0.5">
-        <Avatar color={color} name={name} />
-      </div>
+    <div className={cn('group', !compact && 'flex gap-3')}>
+      {!compact && (
+        <div className="pt-0.5">
+          <Avatar color={color} name={name} />
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex min-w-0 items-center gap-2">
+          {compact && <Avatar color={color} name={name} size="sm" />}
           <span className="truncate text-sm font-semibold">{name}</span>
           {message.model && message.model.label !== message.model.modelId && name !== message.model.modelId && (
             <span className="hidden truncate font-mono text-[11px] text-subtle @md:inline">{message.model.modelId}</span>
@@ -240,12 +245,14 @@ export const MessageView = memo(function MessageView({
   message,
   sessionId,
   participant,
+  compact,
   canRegenerate,
   canEdit,
 }: {
   message: Message
   sessionId: string
   participant?: Participant
+  compact: boolean
   canRegenerate: boolean
   canEdit: boolean
 }) {
@@ -254,7 +261,7 @@ export const MessageView = memo(function MessageView({
       {message.role === 'user' ? (
         <UserMessage message={message} sessionId={sessionId} canEdit={canEdit} />
       ) : (
-        <AssistantMessage message={message} sessionId={sessionId} participant={participant} canRegenerate={canRegenerate} />
+        <AssistantMessage message={message} sessionId={sessionId} participant={participant} compact={compact} canRegenerate={canRegenerate} />
       )}
     </div>
   )

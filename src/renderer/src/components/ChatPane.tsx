@@ -184,13 +184,14 @@ function MessageList({ session, compact }: { session: Session; compact: boolean 
       }}
       className="@container h-full overflow-y-auto"
     >
-      <div className={cn('mx-auto flex flex-col gap-6 py-6', compact ? 'px-4' : 'max-w-3xl px-6')}>
+      <div className={cn('mx-auto flex flex-col gap-6 py-6', compact ? 'px-2' : 'max-w-3xl px-6')}>
         {session.messages.map((message) => (
           <MessageView
             key={message.id}
             message={message}
             sessionId={session.id}
             participant={message.participantId === participant?.id ? participant : undefined}
+            compact={compact}
             canRegenerate={!running && message.id === lastAssistant?.id && message.id === lastMessage.id}
             canEdit={!running && message.role === 'user'}
           />
