@@ -1,0 +1,20 @@
+appId: io.github.leolulu.parallax
+productName: Parallax
+copyright: Copyright (c) 2026 Houchen181
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/main/**
+  - dist/preload/**
+  - dist/renderer/**
+  - package.json
+asar: true
+artifactName: Parallax-${version}-win-x64.zip
+win:
+  target:
+    - target: zip
+      arch:
+        - x64
+  icon: build/icon.ico
+publish: null

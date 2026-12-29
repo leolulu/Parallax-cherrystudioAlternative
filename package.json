@@ -1,0 +1,78 @@
+{
+  "name": "parallax",
+  "productName": "Parallax",
+  "version": "0.5.0",
+  "description": "A private Windows desktop client for comparing independent model contexts through OpenAI-compatible providers.",
+  "author": "Houchen181",
+  "license": "MIT",
+  "homepage": "https://github.com/leolulu/Parallax-cherrystudioAlternative",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leolulu/Parallax-cherrystudioAlternative.git"
+  },
+  "main": "dist/main/index.js",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "7.1.1",
+      "fast-uri": "3.1.9",
+      "http-cache-semantics": "4.3.0",
+      "katex": "0.18.10",
+      "minimatch": "11.0.10",
+      "parse5": "8.1.1",
+      "postcss-selector-parser": "6.1.6",
+      "semver@<6": "5.7.3",
+      "semver@>=6 <7": "6.3.2",
+      "semver@>=7 <8": "7.8.6",
+      "tar": "8.2.3",
+      "undici@>=6 <7": "6.29.1",
+      "undici@>=7 <8": "7.30.1"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:desktop": "node scripts/dev.mjs",
+    "build": "pnpm run typecheck && vite build && node scripts/build-electron.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "test": "vitest run",
+    "electron:fetch": "node node_modules/electron/install.js",
+    "dist:win": "pnpm run build && electron-builder --win --x64 && node scripts/hash-release.mjs",
+    "icon": "node scripts/make-icon.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^0.131.0",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/hast": "^3.0.5",
+    "@types/node": "^26.6.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "diff": "^9.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "idb-keyval": "^6.3.0",
+    "jszip": "^3.10.2",
+    "katex": "^0.18.10",
+    "lucide-react": "^1.49.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.0.3",
+    "zod": "^4.6.7",
+    "zustand": "^5.0.15"
+  }
+}
