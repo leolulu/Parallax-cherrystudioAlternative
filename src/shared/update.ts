@@ -45,10 +45,14 @@ export interface UpdateApplyRequest {
   workRoot: string
   processId: number
   expectedVersion: string
+  transactionId?: string
 }
 
 export interface UpdateApplyResult {
   state: 'success' | 'rolled-back'
   version: string
   message?: string
+  rollbackComplete?: boolean
+  transactionId?: string
+  helperPid?: number
 }

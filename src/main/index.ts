@@ -248,8 +248,8 @@ if (!app.requestSingleInstanceLock()) {
     })
     registerIpc()
     buildMenu()
+    await updates.initialize()
     createWindow()
-    void updates.initialize()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })

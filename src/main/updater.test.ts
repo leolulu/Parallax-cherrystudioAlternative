@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -60,7 +60,7 @@ afterEach(async () => {
 })
 
 describe('UpdateManager background download', () => {
-  it('consumes a successful update result once', async () => {
+  it('retains a success result when the owning helper is unknown', async () => {
     const workRoot = resolve('.cache/update-manager-test/.app-update')
     const resultPath = resolve(workRoot, 'result.json')
     await mkdir(workRoot, { recursive: true })
@@ -70,7 +70,7 @@ describe('UpdateManager background download', () => {
     await manager.initialize()
 
     expect(manager.getStatus().state).toBe('updated')
-    await expect(stat(resultPath)).rejects.toThrow()
+    await expect(stat(resultPath)).resolves.toBeDefined()
   })
 
   it('acknowledges a rolled-back launch without accepting the stale version', async () => {
@@ -87,7 +87,7 @@ describe('UpdateManager background download', () => {
     await writeFile(resolve(workRoot, 'apply-request.json'), JSON.stringify(request))
     await writeFile(
       resolve(workRoot, 'result.json'),
-      JSON.stringify({ state: 'rolled-back', version: '0.5.1', message: '恢复旧版本' }),
+      JSON.stringify({ state: 'rolled-back', version: '0.5.1', message: '恢复旧版本', rollbackComplete: true }),
     )
     const manager = new UpdateManager({ currentVersion: '0.5.0', onStatus: () => undefined })
 
@@ -95,6 +95,36 @@ describe('UpdateManager background download', () => {
 
     expect(manager.getStatus()).toMatchObject({ state: 'rolled-back', availableVersion: '0.5.1' })
     await expect(stat(resolve(workRoot, 'apply-request.json'))).rejects.toThrow()
+  })
+
+  it('cleans the transaction directory after a failed download', async () => {
+    const resourcesPath = resolve('.cache/update-manager-test/resources')
+    await mkdir(resourcesPath, { recursive: true })
+    await writeFile(resolve(resourcesPath, 'update-helper.ps1'), 'test helper')
+    const originalResourcesPath = Object.getOwnPropertyDescriptor(process, 'resourcesPath')
+    Object.defineProperty(process, 'resourcesPath', { value: resourcesPath, configurable: true })
+    try {
+      const manifestRequest = createMockRequest()
+      manifestRequest.end.mockImplementation(() => {
+        queueMicrotask(() => manifestRequest.emit('response', createResponse(JSON.stringify(manifest))))
+      })
+      const downloadRequest = createMockRequest()
+      downloadRequest.end.mockImplementation(() => {
+        queueMicrotask(() => downloadRequest.emit('response', createResponse('short')))
+      })
+      electron.request.mockReturnValueOnce(manifestRequest).mockReturnValueOnce(downloadRequest)
+      const manager = new UpdateManager({ currentVersion: '0.5.0', onStatus: () => undefined })
+      await manager.check()
+
+      manager.download()
+
+      await vi.waitFor(() => expect(manager.getStatus().state).toBe('error'))
+      expect(manager.getStatus().message).toContain('文件大小')
+      await expect(stat(resolve('.cache/update-manager-test/.app-update'))).rejects.toThrow()
+    } finally {
+      if (originalResourcesPath) Object.defineProperty(process, 'resourcesPath', originalResourcesPath)
+      else Reflect.deleteProperty(process, 'resourcesPath')
+    }
   })
 
   it('returns immediately after starting the download and exposes progress state', async () => {
@@ -150,6 +180,11 @@ describe('UpdateManager redirects', () => {
 
     expect(status.state).toBe('current')
     expect(request.followRedirect).toHaveBeenCalledTimes(2)
+    await expect(stat(resolve('.cache/update-manager-test/.app-update'))).rejects.toThrow()
+    const lastCheck = JSON.parse(
+      await readFile(resolve('.cache/update-manager-test/app/data/update-last-check.json'), 'utf8'),
+    ) as { checkedAt: number }
+    expect(lastCheck.checkedAt).toBeGreaterThan(0)
     expect(electron.request).toHaveBeenCalledWith(
       expect.objectContaining({
         url: UPDATE_MANIFEST_URL,
