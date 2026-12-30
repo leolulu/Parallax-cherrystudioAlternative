@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Columns3, Ellipsis, MessageSquare, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SquarePen, Trash2 } from 'lucide-react'
+import { filterConversationHistory } from '../lib/conversation-history'
 import { conversationGroups } from '../lib/format'
 import type { Conversation, Session } from '../lib/types'
 import { providerReady, useStore } from '../store'
@@ -102,19 +103,10 @@ export function Sidebar() {
   const readyCount = useStore((s) => s.providers.filter((p) => p.kind !== 'demo' && providerReady(s, p)).length)
   const [query, setQuery] = useState('')
 
-  const groups = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const list = Object.values(conversations).filter((conversation) => {
-      const lanes = conversation.sessionIds.map((id) => sessions[id]).filter((s): s is Session => !!s)
-      return (
-        lanes.some((s) => s.messages.length > 0) &&
-        (!q ||
-          conversation.title.toLowerCase().includes(q) ||
-          lanes.some((s) => s.messages.some((m) => m.content.toLowerCase().includes(q) || m.attachments?.some((a) => a.name.toLowerCase().includes(q)))))
-      )
-    })
-    return conversationGroups(list)
-  }, [conversations, sessions, query])
+  const groups = useMemo(
+    () => conversationGroups(filterConversationHistory(conversations, sessions, query)),
+    [conversations, sessions, query],
+  )
 
   if (!open) return null
 

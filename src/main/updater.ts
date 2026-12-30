@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { once } from 'node:events'
@@ -18,6 +18,8 @@ const ALLOWED_UPDATE_HOSTS: Record<string, true> = {
 }
 const MAX_MANIFEST_BYTES = 64 * 1024
 const AUTO_CHECK_INTERVAL = 24 * 60 * 60 * 1000
+const HELPER_EXIT_TIMEOUT = 60_000
+const COMMIT_WAIT_TIMEOUT = 5000
 const BACKUP_MARKER = '.parallax-update-backup'
 
 // Electron documents IncomingMessage as a Node Readable, but its declarations omit the stream methods.
@@ -26,6 +28,7 @@ type UpdateResponse = Electron.IncomingMessage & Readable
 interface ReadyRecord {
   manifest: UpdateManifest
   entries: PortableZipInspection['entries']
+  transactionId?: string
 }
 
 interface UpdateManagerOptions {
@@ -55,8 +58,23 @@ async function pathExists(path: string): Promise<boolean> {
   try {
     await stat(path)
     return true
-  } catch {
-    return false
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
+async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
+  const temporary = `${path}.${process.pid}.tmp`
+  await writeFile(temporary, JSON.stringify(value, null, 2), 'utf8')
+  await rename(temporary, path)
+}
+
+async function waitForPath(path: string, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (!(await pathExists(path))) {
+    if (Date.now() >= deadline) throw new Error(`等待更新状态文件超时：${path}`)
+    await new Promise((resolve) => setTimeout(resolve, 50))
   }
 }
 
@@ -74,13 +92,15 @@ export class UpdateManager {
   private readonly requestPath: string
   private readonly resultPath: string
   private readonly readyPath: string
-  private readonly manifestPath: string
+  private readonly committedPath: string
   private readonly lastCheckPath: string
   private status: UpdateStatus
   private candidate: UpdateManifest | null = null
   private readyRecord: ReadyRecord | null = null
   private downloading = false
   private applying = false
+  private finalizingUpdate = false
+  private finalizationPromise: Promise<void> | null = null
   private downloadController: AbortController | null = null
 
   constructor(options: UpdateManagerOptions) {
@@ -99,8 +119,8 @@ export class UpdateManager {
     this.requestPath = join(this.workRoot, 'apply-request.json')
     this.resultPath = join(this.workRoot, 'result.json')
     this.readyPath = join(this.workRoot, 'ready.json')
-    this.manifestPath = join(this.workRoot, 'manifest.json')
-    this.lastCheckPath = join(this.workRoot, 'last-check.json')
+    this.committedPath = join(this.workRoot, 'success-committed.json')
+    this.lastCheckPath = join(this.appRoot, 'data', 'update-last-check.json')
     this.status = { state: 'idle', currentVersion: this.currentVersion }
   }
 
@@ -116,8 +136,27 @@ export class UpdateManager {
 
   async initialize(): Promise<void> {
     if (!app.isPackaged || process.platform !== 'win32') return
-    let restoredResult = false
     try {
+      const result = await this.readApplyResult()
+      if (result?.state === 'success') {
+        if (result.version !== this.currentVersion) {
+          throw new Error('更新成功结果与当前版本不一致，已保留恢复文件。')
+        }
+        this.setStatus('updated', { availableVersion: result.version, message: result.message })
+        this.finalizingUpdate = true
+        if (result.helperPid) this.beginSuccessfulFinalization(result)
+        return
+      }
+      if (result?.state === 'rolled-back') {
+        if (result.rollbackComplete !== true) {
+          this.setRollbackIncompleteStatus(result)
+          return
+        }
+        this.setStatus('rolled-back', { availableVersion: result.version, message: result.message })
+        await this.finalizeRolledBackUpdate()
+        return
+      }
+
       const ready = await this.readReadyRecord()
       if (ready && isNewerVersion(ready.manifest.version, this.currentVersion)) {
         await this.verifyExtractedTree(ready.entries, this.stagingPath)
@@ -128,24 +167,23 @@ export class UpdateManager {
           releaseUrl: ready.manifest.releaseUrl,
           message: '更新已下载并验证，可以在方便时重启完成更新。',
         })
-      } else {
-        if (ready) await rm(this.readyPath, { force: true })
-        const result = await this.readApplyResult()
-        if (result) {
-          restoredResult = true
-          this.setStatus(result.state === 'success' ? 'updated' : 'rolled-back', {
-            availableVersion: result.version,
-            message: result.message,
-          })
-          await rm(this.resultPath, { force: true })
-        }
+        return
       }
+
+      if (await pathExists(this.requestPath)) {
+        this.setStatus('applying', { message: '正在完成更新。' })
+        return
+      }
+      if (await pathExists(this.backupPath)) {
+        throw new Error('更新备份缺少可验证的完成状态，已保留全部恢复文件。')
+      }
+      await rm(this.workRoot, { recursive: true, force: true })
     } catch (error) {
+      this.finalizingUpdate = true
       this.setStatus('error', { message: `恢复更新状态失败：${errorMessage(error)}` })
       return
     }
 
-    if (this.status.state === 'ready' || restoredResult) return
     const lastCheck = await this.readLastCheck()
     if (Date.now() - lastCheck < AUTO_CHECK_INTERVAL) return
     setTimeout(() => {
@@ -153,26 +191,155 @@ export class UpdateManager {
     }, 5000)
   }
 
+  private setRollbackIncompleteStatus(result: UpdateApplyResult): void {
+    this.finalizingUpdate = true
+    this.setStatus('error', {
+      availableVersion: result.version,
+      message: `回滚未完整完成，已保留更新备份：${result.message ?? '请保留当前目录并报告问题。'}`,
+    })
+  }
+
+  private beginSuccessfulFinalization(result: UpdateApplyResult): void {
+    if (this.finalizationPromise) return
+    this.finalizingUpdate = true
+    const promise = this.finalizeSuccessfulUpdate(result)
+    this.finalizationPromise = promise
+    void promise
+      .catch(() => undefined)
+      .finally(() => {
+        this.finalizationPromise = null
+      })
+  }
+
+  private async assertCurrentSuccess(result: UpdateApplyResult): Promise<void> {
+    const currentResult = await this.readApplyResult()
+    if (
+      currentResult?.state !== 'success' ||
+      currentResult.version !== result.version ||
+      currentResult.transactionId !== result.transactionId ||
+      currentResult.helperPid !== result.helperPid
+    ) {
+      throw new Error('更新结果在辅助进程退出后发生变化，已停止清理。')
+    }
+  }
+
+  private async finalizeSuccessfulUpdate(result: UpdateApplyResult): Promise<void> {
+    if (!result.helperPid) return
+    const deadline = Date.now() + HELPER_EXIT_TIMEOUT
+    while (true) {
+      try {
+        process.kill(result.helperPid, 0)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ESRCH') break
+        throw error
+      }
+      if (Date.now() >= deadline) throw new Error('等待更新辅助进程退出超时。')
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+
+    if (!(await pathExists(this.workRoot)) && !(await pathExists(this.backupPath))) {
+      this.finalizingUpdate = false
+      return
+    }
+    if (!result.transactionId) {
+      await this.assertCurrentSuccess(result)
+      if (
+        !(await pathExists(join(this.appRoot, 'Parallax.exe'))) ||
+        !(await pathExists(join(this.appRoot, 'resources', 'app.asar'))) ||
+        !(await pathExists(join(this.appRoot, 'data'))) ||
+        (await pathExists(join(this.backupPath, 'data')))
+      ) {
+        throw new Error('旧版更新后的程序或数据交接状态不完整，已停止清理。')
+      }
+      await writeJsonAtomic(this.committedPath, {
+        legacy: true,
+        version: result.version,
+        helperPid: result.helperPid,
+      })
+    }
+    await waitForPath(this.committedPath, COMMIT_WAIT_TIMEOUT)
+    await this.assertCurrentSuccess(result)
+    const committed = JSON.parse(await readFile(this.committedPath, 'utf8')) as {
+      version?: string
+      transactionId?: string
+      helperPid?: number
+      legacy?: boolean
+    }
+    if (
+      committed.version !== result.version ||
+      committed.helperPid !== result.helperPid ||
+      (result.transactionId ? committed.transactionId !== result.transactionId : committed.legacy !== true)
+    ) {
+      throw new Error('更新提交标记与本次事务不匹配，已停止清理。')
+    }
+
+    if (await pathExists(this.backupPath)) {
+      const markerPath = join(this.backupPath, BACKUP_MARKER)
+      const marker = (await readFile(markerPath, 'utf8')).trim()
+      if (result.transactionId ? marker !== result.transactionId : marker !== '') {
+        throw new Error('更新备份与本次事务不匹配，已停止清理。')
+      }
+      await rm(this.backupPath, { recursive: true, force: true })
+    }
+    this.readyRecord = null
+    this.candidate = null
+    await rm(this.workRoot, { recursive: true, force: true })
+    this.finalizingUpdate = false
+  }
+
+  private async finalizeRolledBackUpdate(): Promise<void> {
+    this.readyRecord = null
+    this.candidate = null
+    await rm(this.readyPath, { force: true })
+    await rm(this.stagingPath, { recursive: true, force: true })
+    await rm(this.requestPath, { force: true })
+    await rm(this.resultPath, { force: true })
+    await rm(this.workRoot, { recursive: true, force: true })
+  }
+
   async acknowledgeSuccessfulLaunch(): Promise<void> {
     if (!app.isPackaged || process.platform !== 'win32') return
     try {
-      if (await pathExists(this.requestPath)) {
-        const request = JSON.parse(await readFile(this.requestPath, 'utf8')) as UpdateApplyRequest
-        if (request.expectedVersion !== this.currentVersion) {
-          const result = await this.readApplyResult()
-          if (result?.state === 'rolled-back') {
-            await rm(this.requestPath, { force: true })
-            this.setStatus('rolled-back', { availableVersion: result.version, message: result.message })
-            return
-          }
-          throw new Error(`更新版本不匹配：期望 ${request.expectedVersion}，实际 ${this.currentVersion}`)
+      const existingResult = await this.readApplyResult()
+      if (existingResult?.state === 'rolled-back') {
+        if (existingResult.rollbackComplete !== true) {
+          this.setRollbackIncompleteStatus(existingResult)
+          return
         }
-        const result: UpdateApplyResult = { state: 'success', version: this.currentVersion }
-        await writeFile(this.resultPath, JSON.stringify(result, null, 2), 'utf8')
-        await rm(this.requestPath, { force: true })
-        this.setStatus('updated', { availableVersion: this.currentVersion })
+        this.setStatus('rolled-back', {
+          availableVersion: existingResult.version,
+          message: existingResult.message,
+        })
+        await this.finalizeRolledBackUpdate()
+        return
       }
+
+      if (!(await pathExists(this.requestPath))) return
+      const request = JSON.parse(await readFile(this.requestPath, 'utf8')) as UpdateApplyRequest
+      if (request.expectedVersion !== this.currentVersion) {
+        throw new Error(`更新版本不匹配：期望 ${request.expectedVersion}，实际 ${this.currentVersion}`)
+      }
+      if (request.transactionId) {
+        const launchable = JSON.parse(await readFile(join(this.workRoot, 'launchable.json'), 'utf8')) as {
+          transactionId?: string
+          version?: string
+        }
+        if (launchable.transactionId !== request.transactionId || launchable.version !== this.currentVersion) {
+          throw new Error('更新尚未完成数据交接，已拒绝确认启动。')
+        }
+      }
+      const result: UpdateApplyResult = {
+        state: 'success',
+        version: this.currentVersion,
+        transactionId: request.transactionId,
+        helperPid: process.ppid,
+      }
+      await writeJsonAtomic(this.resultPath, result)
+      await rm(this.requestPath, { force: true })
+      this.setStatus('updated', { availableVersion: this.currentVersion })
+      this.beginSuccessfulFinalization(result)
     } catch (error) {
+      this.finalizingUpdate = true
       this.setStatus('error', { message: `确认更新结果失败：${errorMessage(error)}` })
     }
   }
@@ -181,20 +348,27 @@ export class UpdateManager {
     if (!app.isPackaged || process.platform !== 'win32') {
       return this.setStatus('error', { message: '自动更新仅在 Windows 桌面版中可用。' })
     }
-    if (this.downloading || this.applying || this.status.state === 'ready') return this.status
+    if (
+      this.downloading ||
+      this.applying ||
+      this.finalizingUpdate ||
+      this.status.state === 'ready' ||
+      this.status.state === 'applying'
+    ) {
+      return this.status
+    }
     this.setStatus('checking')
     try {
       const response = await this.fetchResource(UPDATE_MANIFEST_URL, 15_000)
       const text = await this.readLimitedText(response, MAX_MANIFEST_BYTES)
       const manifest = parseUpdateManifest(JSON.parse(text))
-      await mkdir(this.workRoot, { recursive: true })
+      await mkdir(dirname(this.lastCheckPath), { recursive: true })
       await writeFile(this.lastCheckPath, JSON.stringify({ checkedAt: Date.now() }), 'utf8')
       if (!isNewerVersion(manifest.version, this.currentVersion)) {
         this.candidate = null
         return this.setStatus('current', { message: '当前已是最新版本。' })
       }
       this.candidate = manifest
-      await writeFile(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf8')
       return this.setStatus('available', {
         availableVersion: manifest.version,
         releaseUrl: manifest.releaseUrl,
@@ -206,7 +380,7 @@ export class UpdateManager {
   }
 
   download(): UpdateStatus {
-    if (this.downloading || this.applying) return this.status
+    if (this.downloading || this.applying || this.finalizingUpdate) return this.status
     if (!this.candidate || !this.status.availableVersion) {
       return this.setStatus('error', { message: '请先检查更新。' })
     }
@@ -224,9 +398,12 @@ export class UpdateManager {
 
   private async runDownload(manifest: UpdateManifest): Promise<void> {
     const controller = new AbortController()
+    const transactionId = randomUUID()
     this.downloadController = controller
     try {
       await mkdir(this.workRoot, { recursive: true })
+      await rm(join(this.workRoot, 'launchable.json'), { force: true })
+      await rm(this.committedPath, { force: true })
       await rm(this.partialPath, { force: true })
       await rm(this.extractPath, { recursive: true, force: true })
       await copyFile(join(process.resourcesPath, 'update-helper.ps1'), this.helperPath)
@@ -237,9 +414,8 @@ export class UpdateManager {
       await this.verifyExtractedTree(inspection.entries, this.extractPath)
       if (await pathExists(this.stagingPath)) await rm(this.stagingPath, { recursive: true, force: true })
       await rename(this.extractPath, this.stagingPath)
-      const ready: ReadyRecord = { manifest, entries: inspection.entries }
+      const ready: ReadyRecord = { manifest, entries: inspection.entries, transactionId }
       await writeFile(this.readyPath, JSON.stringify(ready, null, 2), 'utf8')
-      await writeFile(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf8')
       await rm(this.zipPath, { force: true })
       await rm(this.partialPath, { force: true })
       this.readyRecord = ready
@@ -256,8 +432,9 @@ export class UpdateManager {
           message: `下载或准备更新失败：${errorMessage(error)}`,
         })
       }
-      await rm(this.partialPath, { force: true }).catch(() => undefined)
-      await rm(this.extractPath, { recursive: true, force: true }).catch(() => undefined)
+      this.readyRecord = null
+      this.candidate = null
+      await rm(this.workRoot, { recursive: true, force: true }).catch(() => undefined)
     } finally {
       this.downloadController = null
       this.downloading = false
@@ -273,12 +450,11 @@ export class UpdateManager {
     try {
       await this.verifyExtractedTree(this.readyRecord.entries, this.stagingPath)
       if (await pathExists(this.backupPath)) {
-        if (!(await pathExists(join(this.backupPath, BACKUP_MARKER)))) {
-          throw new Error('备份目录已存在且不是由 Parallax 创建，已停止更新。')
-        }
-        await rm(this.backupPath, { recursive: true, force: true })
+        throw new Error('备份目录已存在，已停止更新并保留该目录。')
       }
       await rm(this.resultPath, { force: true })
+      await rm(this.committedPath, { force: true })
+      await rm(join(this.workRoot, 'launchable.json'), { force: true })
       await copyFile(join(process.resourcesPath, 'update-helper.ps1'), this.helperPath)
       const request: UpdateApplyRequest = {
         appRoot: this.appRoot,
@@ -287,8 +463,9 @@ export class UpdateManager {
         workRoot: this.workRoot,
         processId: process.pid,
         expectedVersion: this.readyRecord.manifest.version,
+        transactionId: this.readyRecord.transactionId ?? randomUUID(),
       }
-      await writeFile(this.requestPath, JSON.stringify(request, null, 2), 'utf8')
+      await writeJsonAtomic(this.requestPath, request)
       const child = spawn(
         'powershell.exe',
         [
@@ -317,6 +494,9 @@ export class UpdateManager {
       return this.status
     } catch (error) {
       this.applying = false
+      this.readyRecord = null
+      this.candidate = null
+      await rm(this.workRoot, { recursive: true, force: true }).catch(() => undefined)
       return this.setStatus('error', { message: `无法启动更新：${errorMessage(error)}` })
     }
   }
@@ -525,9 +705,20 @@ export class UpdateManager {
 
   private async readApplyResult(): Promise<UpdateApplyResult | null> {
     try {
-      return JSON.parse(await readFile(this.resultPath, 'utf8')) as UpdateApplyResult
-    } catch {
-      return null
+      const result = JSON.parse(await readFile(this.resultPath, 'utf8')) as UpdateApplyResult
+      if (
+        (result.state !== 'success' && result.state !== 'rolled-back') ||
+        typeof result.version !== 'string' ||
+        (result.transactionId !== undefined && typeof result.transactionId !== 'string') ||
+        (result.rollbackComplete !== undefined && typeof result.rollbackComplete !== 'boolean') ||
+        (result.helperPid !== undefined && (!Number.isInteger(result.helperPid) || result.helperPid <= 0))
+      ) {
+        throw new Error('更新结果格式无效。')
+      }
+      return result
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
     }
   }
 
