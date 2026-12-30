@@ -142,6 +142,7 @@ export interface Conversation {
 }
 
 export type Theme = 'system' | 'light' | 'dark'
+export type FontPreset = 'source-han' | 'original'
 
 export interface FeatureFlags {
   /** Send one prompt to every selected pane. */
@@ -154,6 +155,7 @@ export interface FeatureFlags {
 
 export interface Settings {
   theme: Theme
+  fontPreset: FontPreset
   sendOnEnter: boolean
   showMetrics: boolean
   defaultModel?: ModelRef

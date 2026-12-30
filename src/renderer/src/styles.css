@@ -3,6 +3,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Clamp normal (400) to 450 and bold to 600 only for this local variable face.
+   The original stack keeps its own weights when the font is unavailable. */
+@font-face {
+  font-family: "Parallax Source Han";
+  src: local("Source Han Sans SC VF"), local("思源黑体 VF");
+  font-weight: 450 600;
+  font-display: swap;
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+31C0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF01-FF60, U+20000-323AF;
+}
+
 @theme inline {
   --color-app: var(--app);
   --color-sidebar: var(--sidebar);
@@ -104,6 +114,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
+  }
+
+  :root[data-font-preset='source-han'] body {
+    font-family: "Parallax Source Han", var(--font-sans);
   }
 
   ::selection {

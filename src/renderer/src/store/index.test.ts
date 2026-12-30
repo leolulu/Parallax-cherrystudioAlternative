@@ -1,6 +1,7 @@
+import { get as idbGet, set as idbSet } from 'idb-keyval'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Conversation, ProviderConfig, Session } from '../lib/types'
-import { DEFAULT_SETTINGS, useStore } from './index'
+import { DEFAULT_SETTINGS, flushPersistForUpdate, useStore } from './index'
 
 vi.mock('idb-keyval', () => ({
   get: vi.fn().mockResolvedValue(null),
@@ -50,6 +51,30 @@ beforeAll(async () => {
 })
 
 beforeEach(reset)
+
+describe('Chinese font preset', () => {
+  it('uses Source Han for new and existing profiles without a font preference', async () => {
+    const { fontPreset, ...legacySettings } = DEFAULT_SETTINGS
+    expect(fontPreset).toBe('source-han')
+    vi.mocked(idbGet).mockResolvedValueOnce({ version: 1, state: { settings: { ...legacySettings, theme: 'dark' } } })
+
+    await useStore.persist.rehydrate()
+    expect(useStore.getState().settings).toMatchObject({ fontPreset: 'source-han', theme: 'dark' })
+  })
+
+  it('remembers the original preset across reloads and restores Source Han on reset', async () => {
+    useStore.getState().updateSettings({ fontPreset: 'original' })
+    await flushPersistForUpdate()
+    const saved = vi.mocked(idbSet).mock.lastCall?.[1]
+    expect(saved).toMatchObject({ state: { settings: { fontPreset: 'original' } } })
+
+    useStore.getState().resetSettings()
+    expect(useStore.getState().settings.fontPreset).toBe('source-han')
+    vi.mocked(idbGet).mockResolvedValueOnce(saved)
+    await useStore.persist.rehydrate()
+    expect(useStore.getState().settings.fontPreset).toBe('original')
+  })
+})
 
 describe('New Chat', () => {
   it('creates one independent lane per selected model', () => {

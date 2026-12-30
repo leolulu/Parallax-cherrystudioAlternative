@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ChevronDown, Download, ExternalLink, Upload } from 'lucide-react'
 import { downloadJson } from '../../lib/format'
 import { REPO_URL, bridge, openExternal, runtime } from '../../lib/platform'
-import type { Conversation, ProviderConfig, Session, Theme } from '../../lib/types'
+import type { Conversation, FontPreset, ProviderConfig, Session, Theme } from '../../lib/types'
 import { exportSnapshot, modelLabel, useStore } from '../../store'
 import { ModelPicker } from '../ModelPicker'
 import { AboutUpdatePanel } from '../UpdateCenter'
@@ -57,6 +57,16 @@ export function GeneralTab() {
             { value: 'system', label: '跟随系统' },
             { value: 'light', label: '浅色' },
             { value: 'dark', label: '深色' },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow title="中文字体" description="未安装思源黑体 VF 时，自动使用原版字体和字重。">
+        <Segmented<FontPreset>
+          value={settings.fontPreset}
+          onChange={(fontPreset) => update({ fontPreset })}
+          options={[
+            { value: 'source-han', label: '思源黑体' },
+            { value: 'original', label: '原版' },
           ]}
         />
       </SettingRow>

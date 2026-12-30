@@ -21,6 +21,7 @@ import type {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
+  fontPreset: 'source-han',
   sendOnEnter: true,
   showMetrics: true,
   defaultModel: undefined,
@@ -318,6 +319,7 @@ export const useStore = create<AppState>()(
         })
         const settings: Settings = {
           theme: state.settings.theme,
+          fontPreset: state.settings.fontPreset === 'original' ? 'original' : DEFAULT_SETTINGS.fontPreset,
           sendOnEnter: state.settings.sendOnEnter,
           showMetrics: state.settings.showMetrics,
           defaultModel: state.settings.defaultModel,

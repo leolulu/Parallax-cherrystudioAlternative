@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { CompareDialog } from './components/CompareDialog'
 import { NewCompareDialog } from './components/NewCompareDialog'
 import { SettingsDialog } from './components/settings/SettingsDialog'
@@ -56,8 +56,13 @@ let demoStarted = false
 
 export default function App() {
   const hydrated = useStore((s) => s.hydrated)
+  const fontPreset = useStore((s) => s.settings.fontPreset)
   useTheme()
   useShortcuts()
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.fontPreset = fontPreset
+  }, [fontPreset])
 
   // ?demo=compare opens local simulated lanes without network access.
   useEffect(() => {
