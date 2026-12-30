@@ -48,6 +48,7 @@ export interface AppState extends PersistedState {
   /** Provider id -> normalized base URL its saved key is locked to. Not persisted. */
   savedKeys: Record<string, string>
   running: Record<string, boolean>
+  scrollAnchors: Record<string, { messageId: string; requestId: string }>
   settingsOpen: boolean
   settingsTab: SettingsTab
   settingsProviderId: string | null
@@ -73,6 +74,8 @@ export interface AppState extends PersistedState {
   focusPane(id: string): void
   toggleTarget(id: string): void
   setRunning(id: string, running: boolean): void
+  requestScrollAnchor(sessionId: string, messageId: string): void
+  clearScrollAnchor(sessionId: string, requestId: string): void
 
   addMessage(sessionId: string, message: Message): void
   patchMessage(sessionId: string, messageId: string, patch: Partial<Message> | ((m: Message) => Partial<Message>)): void
@@ -289,6 +292,7 @@ export const useStore = create<AppState>()(
       hydrated: false,
       savedKeys: {},
       running: {},
+      scrollAnchors: {},
       settingsOpen: false,
       settingsTab: 'providers',
       settingsProviderId: null,
@@ -615,6 +619,20 @@ export const useStore = create<AppState>()(
           if (running) next[id] = true
           else delete next[id]
           return { running: next }
+        })
+      },
+
+      requestScrollAnchor(sessionId, messageId) {
+        if (!get().sessions[sessionId]) return
+        set((s) => ({ scrollAnchors: { ...s.scrollAnchors, [sessionId]: { messageId, requestId: newId() } } }))
+      },
+
+      clearScrollAnchor(sessionId, requestId) {
+        set((s) => {
+          if (s.scrollAnchors[sessionId]?.requestId !== requestId) return {}
+          const scrollAnchors = { ...s.scrollAnchors }
+          delete scrollAnchors[sessionId]
+          return { scrollAnchors }
         })
       },
 

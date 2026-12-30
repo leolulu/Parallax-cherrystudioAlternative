@@ -49,8 +49,10 @@ export function sendPrompt(text: string, sessionIds: string[], attachments: Atta
   const broadcastId = targets.length > 1 ? newId() : undefined
   const title = prompt || (attachments[0] ? titleFromText(attachments[0].name) : '新对话')
   for (const id of targets) {
+    const userMessageId = newId()
+    state.requestScrollAnchor(id, userMessageId)
     state.addMessage(id, {
-      id: newId(),
+      id: userMessageId,
       role: 'user',
       content: prompt,
       createdAt: Date.now(),
@@ -66,8 +68,11 @@ export function sendPrompt(text: string, sessionIds: string[], attachments: Atta
 export function regenerate(sessionId: string, messageId: string) {
   if (controllers.has(sessionId)) return
   const session = store().sessions[sessionId]
-  const message = session?.messages.find((m) => m.id === messageId)
+  const messageIndex = session?.messages.findIndex((m) => m.id === messageId) ?? -1
+  const message = messageIndex >= 0 ? session?.messages[messageIndex] : undefined
   if (!session || !message || message.role !== 'assistant') return
+  const userMessage = session.messages.slice(0, messageIndex).reverse().find((m) => m.role === 'user')
+  if (userMessage) store().requestScrollAnchor(sessionId, userMessage.id)
   store().truncateFrom(sessionId, messageId)
   void respond(sessionId, message.broadcastId)
 }
@@ -79,9 +84,11 @@ export function editAndResend(sessionId: string, messageId: string, text: string
   const session = store().sessions[sessionId]
   const message = session?.messages.find((m) => m.id === messageId)
   if (!session || !message || message.role !== 'user' || (!prompt && !message.attachments?.length)) return
+  const userMessageId = newId()
+  store().requestScrollAnchor(sessionId, userMessageId)
   store().truncateFrom(sessionId, messageId)
   store().addMessage(sessionId, {
-    id: newId(),
+    id: userMessageId,
     role: 'user',
     content: prompt,
     createdAt: Date.now(),

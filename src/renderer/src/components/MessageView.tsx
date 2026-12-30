@@ -257,7 +257,7 @@ export const MessageView = memo(function MessageView({
   canEdit: boolean
 }) {
   return (
-    <div className="fade-in">
+    <div className="fade-in" data-message-id={message.id}>
       {message.role === 'user' ? (
         <UserMessage message={message} sessionId={sessionId} canEdit={canEdit} />
       ) : (
