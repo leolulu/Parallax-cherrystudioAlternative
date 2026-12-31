@@ -21,6 +21,7 @@
       "cross-spawn": "7.1.1",
       "fast-uri": "3.1.9",
       "http-cache-semantics": "4.3.0",
+      "js-yaml@>=4.0.0 <4.3.3": "4.3.3",
       "katex": "0.18.10",
       "minimatch@<11.0.25": "11.0.25",
       "parse5": "8.1.1",
