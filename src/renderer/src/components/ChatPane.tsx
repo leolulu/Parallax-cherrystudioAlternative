@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Columns3, Ellipsis, FileText, Pencil, Radio, Trash2, X } from 'lucide-react'
 import { startDemo, stop } from '../lib/engine'
 import type { Conversation, Effort, Session } from '../lib/types'
@@ -165,6 +165,20 @@ function MessageList({ session, compact }: { session: Session; compact: boolean 
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const positioned = useRef(false)
+  const mounted = useRef(false)
+  const messageCount = session.messages.length
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      queueMicrotask(() => {
+        if (mounted.current) return
+        const request = useStore.getState().scrollAnchors[session.id]
+        if (request) clearScrollAnchor(session.id, request.requestId)
+      })
+    }
+  }, [clearScrollAnchor, session.id])
 
   useLayoutEffect(() => {
     const el = scroller.current
@@ -173,13 +187,22 @@ function MessageList({ session, compact }: { session: Session; compact: boolean 
     if (anchorRequest) {
       const frame = requestAnimationFrame(() => {
         const target = body.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(anchorRequest.messageId)}"]`)
-        if (!target) return
+        if (!target) {
+          clearScrollAnchor(session.id, anchorRequest.requestId)
+          return
+        }
         positioned.current = true
-        body.style.paddingBottom = `${MESSAGE_TOP_PADDING}px`
-        const hiddenHeight = Math.max(0, target.offsetHeight - MAX_VISIBLE_USER_HEIGHT)
-        const desiredTop = Math.max(0, target.offsetTop + hiddenHeight - MESSAGE_TOP_PADDING)
-        const missingScrollHeight = Math.max(0, desiredTop - (el.scrollHeight - el.clientHeight))
-        body.style.paddingBottom = `${MESSAGE_TOP_PADDING + missingScrollHeight}px`
+        const measureDesiredTop = () => Math.max(
+          0,
+          target.offsetTop + Math.max(0, target.offsetHeight - MAX_VISIBLE_USER_HEIGHT) - MESSAGE_TOP_PADDING,
+        )
+        const hadOverflow = el.scrollHeight > el.clientHeight
+        let desiredTop = measureDesiredTop()
+        body.style.minHeight = `calc(${desiredTop}px + 100%)`
+        if (!hadOverflow && desiredTop > 0) {
+          desiredTop = measureDesiredTop()
+          body.style.minHeight = `calc(${desiredTop}px + 100%)`
+        }
         el.scrollTop = desiredTop
         clearScrollAnchor(session.id, anchorRequest.requestId)
       })
@@ -187,9 +210,10 @@ function MessageList({ session, compact }: { session: Session; compact: boolean 
     }
     if (!positioned.current) {
       positioned.current = true
+      body.style.minHeight = ''
       el.scrollTop = el.scrollHeight
     }
-  }, [anchorRequest, clearScrollAnchor, session.id, session.messages])
+  }, [anchorRequest, clearScrollAnchor, messageCount, session.id])
 
   if (session.messages.length === 0) return <EmptyState compact={compact} />
   const lastAssistant = [...session.messages].reverse().find((m) => m.role === 'assistant')
