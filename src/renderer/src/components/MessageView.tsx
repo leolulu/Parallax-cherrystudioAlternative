@@ -18,13 +18,15 @@ function TypingDots() {
 }
 
 function Reasoning({ text, live }: { text: string; live: boolean }) {
-  const [open, setOpen] = useState(false)
-  const expanded = open || live
+  const [open, setOpen] = useState<boolean | null>(null)
+  const expanded = open ?? live
   return (
     <div className="mb-2">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((current) => !(current ?? live))}
+        aria-expanded={expanded}
+        title={expanded ? '收起思考过程' : '展开思考过程'}
         className="inline-flex items-center gap-1.5 rounded-md py-0.5 text-[13px] text-muted hover:text-fg"
       >
         <Brain className="size-3.5" />
