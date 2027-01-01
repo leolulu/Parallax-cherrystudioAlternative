@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Columns3, Ellipsis, FileText, Pencil, Radio, Trash2, X } from 'lucide-react'
-import { startDemo, stop } from '../lib/engine'
+import { ChevronDown, Ellipsis, FileText, Pencil, Radio, Trash2, X } from 'lucide-react'
+import { stop } from '../lib/engine'
 import type { Conversation, Effort, Session } from '../lib/types'
 import { modelLabel, providerReady, useFeatures, useStore } from '../store'
 import { MessageView } from './MessageView'
@@ -40,7 +40,7 @@ function EffortSelect({ session }: { session: Session }) {
   const updateSession = useStore((s) => s.updateSession)
   const participant = session.participants[0]
   const provider = useStore((s) => s.providers.find((p) => p.id === participant?.providerId))
-  if (!participant || !provider || provider.kind === 'demo') return null
+  if (!participant || !provider) return null
   const options: Array<{ value: Effort; label: string }> =
     provider.kind === 'openai'
       ? [
@@ -135,7 +135,7 @@ function PaneMenu({ session, conversation, onRename }: { session: Session; conve
 
 function EmptyState({ compact }: { compact: boolean }) {
   const openSettings = useStore((s) => s.openSettings)
-  const hasRealProvider = useStore((s) => s.providers.some((p) => p.kind !== 'demo' && providerReady(s, p)))
+  const hasRealProvider = useStore((s) => s.providers.some((p) => providerReady(s, p)))
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
       <Logo className={compact ? 'size-10' : 'size-14'} />
@@ -147,7 +147,6 @@ function EmptyState({ compact }: { compact: boolean }) {
           <p className="mt-1 text-[13px] leading-relaxed text-muted">添加任意兼容 OpenAI 的接口，包括 CPA、New API、Sub2API 或本地服务器。</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => openSettings('providers')}>添加 API Key</Button>
-            <Button size="sm" onClick={() => startDemo()}><Columns3 className="size-3.5" /> 演示：模型对比</Button>
           </div>
         </div>
       )}

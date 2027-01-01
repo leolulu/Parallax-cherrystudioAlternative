@@ -100,7 +100,7 @@ export function Sidebar() {
   const toggleSidebar = useStore((s) => s.toggleSidebar)
   const openSettings = useStore((s) => s.openSettings)
   const setNewCompareOpen = useStore((s) => s.setNewCompareOpen)
-  const readyCount = useStore((s) => s.providers.filter((p) => p.kind !== 'demo' && providerReady(s, p)).length)
+  const readyCount = useStore((s) => s.providers.filter((p) => providerReady(s, p)).length)
   const [query, setQuery] = useState('')
 
   const groups = useMemo(

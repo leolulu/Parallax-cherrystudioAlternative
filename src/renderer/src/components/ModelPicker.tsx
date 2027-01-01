@@ -18,7 +18,6 @@ export function useModelGroups() {
     const ready: ModelGroup[] = []
     const unavailable: ProviderConfig[] = []
     for (const provider of providers) {
-      if (provider.kind === 'demo' && !settings.features.demoProvider) continue
       if (providerReady(state, provider)) {
         const models = provider.models.filter((m) => !m.hidden)
         if (models.length) ready.push({ provider, models })
@@ -27,8 +26,6 @@ export function useModelGroups() {
         unavailable.push(provider)
       }
     }
-    // Real providers first, the demo last.
-    ready.sort((a, b) => Number(a.provider.kind === 'demo') - Number(b.provider.kind === 'demo'))
     return { ready, unavailable }
   }, [providers, savedKeys, settings])
 }

@@ -16,8 +16,6 @@ export interface ProviderPreset {
   builtIn?: boolean
 }
 
-export const DEMO_PROVIDER_ID = 'demo'
-
 const CLAUDE_MODELS: ModelInfo[] = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', maxOutput: 128000, adaptiveThinking: true, effort: true },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', maxOutput: 128000, adaptiveThinking: true, effort: true },
@@ -183,25 +181,6 @@ export const PRESETS: ProviderPreset[] = [
   },
 ]
 
-export const DEMO_MODELS: ModelInfo[] = [
-  { id: 'demo-concise', label: '演示 · 简洁型' },
-  { id: 'demo-thorough', label: '演示 · 详尽型' },
-  { id: 'demo-skeptic', label: '演示 · 审慎型' },
-]
-
-export function demoProvider(): ProviderConfig {
-  return {
-    id: DEMO_PROVIDER_ID,
-    name: '演示（本地模拟）',
-    kind: 'demo',
-    baseUrl: '',
-    enabled: true,
-    requiresKey: false,
-    models: DEMO_MODELS,
-    presetId: 'demo',
-  }
-}
-
 export function providerFromPreset(preset: ProviderPreset, id: string): ProviderConfig {
   return {
     id,
@@ -246,16 +225,10 @@ const PROVIDER_COLORS: Record<string, string> = {
   lmstudio: '#6366f1',
 }
 
-const DEMO_COLORS: Record<string, string> = {
-  'demo-concise': '#14b8a6',
-  'demo-thorough': '#8b5cf6',
-  'demo-skeptic': '#f59e0b',
-}
-
 export const PALETTE = ['#d97757', '#10a37f', '#4285f4', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#ef4444', '#6366f1']
 
-export function colorFor(provider: ProviderConfig | undefined, modelId: string, taken: string[] = []): string {
-  const preferred = DEMO_COLORS[modelId] ?? (provider?.presetId ? PROVIDER_COLORS[provider.presetId] : undefined)
+export function colorFor(provider: ProviderConfig | undefined, taken: string[] = []): string {
+  const preferred = provider?.presetId ? PROVIDER_COLORS[provider.presetId] : undefined
   if (preferred && !taken.includes(preferred)) return preferred
   return PALETTE.find((c) => !taken.includes(c)) ?? preferred ?? PALETTE[taken.length % PALETTE.length]
 }

@@ -5,7 +5,7 @@ import { persist, type PersistStorage, type StorageValue } from 'zustand/middlew
 import { listSavedKeys, removeKey } from '../lib/keys'
 import { newId } from '../lib/platform'
 import { autoTitle } from '../lib/prompt'
-import { DEMO_MODELS, DEMO_PROVIDER_ID, PRESETS, colorFor, defaultProviders, demoProvider, providerFromPreset } from '../lib/providers/presets'
+import { PRESETS, colorFor, defaultProviders, providerFromPreset } from '../lib/providers/presets'
 import type {
   Conversation,
   FeatureFlags,
@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultSystemPrompt: '',
   temperature: null,
   maxOutputTokens: 64000,
-  features: { broadcast: true, compare: true, demoProvider: true },
+  features: { broadcast: true, compare: true },
 }
 
 export const MAX_PANES = 6
@@ -114,7 +114,6 @@ export function providerReady(state: ReadinessState, provider: ProviderConfig | 
 export function providerProblem(state: ReadinessState, provider: ProviderConfig | undefined): string | null {
   if (!provider) return '此模型所属的服务商已被移除，请选择其他模型。'
   if (!provider.enabled) return `${provider.name} 已在“设置 → 服务商”中停用。`
-  if (provider.kind === 'demo') return state.settings.features.demoProvider ? null : '演示服务商已在“设置 → 功能”中停用。'
   if (!provider.baseUrl) return `请在“设置 → 服务商”中为 ${provider.name} 设置 Base URL。`
   if (provider.requiresKey && !(provider.id in state.savedKeys)) return `请在“设置 → 服务商”中为 ${provider.name} 添加 API Key。`
   return null
@@ -148,8 +147,7 @@ export function defaultModelRef(state: ReadinessState & Pick<AppState, 'provider
     if (providerReady(state, provider)) return wanted
   }
   const ready = state.providers.filter((p) => providerReady(state, p))
-  const ordered = [...ready.filter((p) => p.kind !== 'demo'), ...ready.filter((p) => p.kind === 'demo')]
-  for (const provider of ordered) {
+  for (const provider of ready) {
     const model = provider.models.find((m) => !m.hidden)
     if (model) return { providerId: provider.id, modelId: model.id }
   }
@@ -171,7 +169,7 @@ export function makeParticipant(providers: ProviderConfig[], ref: ModelRef, exis
     providerId: ref.providerId,
     modelId: ref.modelId,
     name: uniqueName(modelLabel(provider, ref.modelId), existing.map((p) => p.name)),
-    color: colorFor(provider, ref.modelId, existing.map((p) => p.color)),
+    color: colorFor(provider, existing.map((p) => p.color)),
   }
 }
 
@@ -302,21 +300,9 @@ export const useStore = create<AppState>()(
 
       async finishHydration() {
         const state = get()
-        let providers = state.providers.length
+        const providers = state.providers.length
           ? state.providers.filter((p) => (p.kind as string) !== 'chatgpt')
           : defaultProviders()
-        if (!providers.some((p) => p.id === DEMO_PROVIDER_ID)) providers = [...providers, demoProvider()]
-        providers = providers.map((provider) => {
-          if (provider.kind !== 'demo') return provider
-          return {
-            ...provider,
-            name: demoProvider().name,
-            models: provider.models.map((model) => {
-              const label = DEMO_MODELS.find((demo) => demo.id === model.id)?.label
-              return label ? { ...model, label } : model
-            }),
-          }
-        })
         const settings: Settings = {
           theme: state.settings.theme,
           fontPreset: state.settings.fontPreset === 'original' ? 'original' : DEFAULT_SETTINGS.fontPreset,
@@ -329,7 +315,6 @@ export const useStore = create<AppState>()(
           features: {
             broadcast: state.settings.features?.broadcast ?? true,
             compare: state.settings.features?.compare ?? true,
-            demoProvider: state.settings.features?.demoProvider ?? true,
           },
         }
 
@@ -368,26 +353,13 @@ export const useStore = create<AppState>()(
           sessions[original.id] = {
             ...original,
             conversationId,
-            participants: original.participants.slice(0, 1).map((participant) => {
-              const label =
-                participant.providerId === DEMO_PROVIDER_ID
-                  ? DEMO_MODELS.find((demo) => demo.id === participant.modelId)?.label
-                  : undefined
-              if (!label) return participant
-              const suffix = / (\d+)$/.exec(participant.name)?.[1]
-              return { ...participant, name: suffix ? `${label} ${suffix}` : label }
-            }),
-            messages: original.messages.map((m) => {
-              const label =
-                m.model?.providerId === DEMO_PROVIDER_ID ? DEMO_MODELS.find((demo) => demo.id === m.model?.modelId)?.label : undefined
-              return {
-                ...m,
-                model: m.model && label ? { ...m.model, label } : m.model,
-                status: m.status === 'streaming' ? 'stopped' : m.status,
-                excludeFromContext:
-                  m.excludeFromContext || (legacy.kind === 'group' && m.role === 'assistant' && m.participantId !== firstParticipant),
-              }
-            }),
+            participants: original.participants.slice(0, 1),
+            messages: original.messages.map((m) => ({
+              ...m,
+              status: m.status === 'streaming' ? 'stopped' : m.status,
+              excludeFromContext:
+                m.excludeFromContext || (legacy.kind === 'group' && m.role === 'assistant' && m.participantId !== firstParticipant),
+            })),
           }
         }
         for (const [id, conversation] of Object.entries(conversations)) {
@@ -586,7 +558,7 @@ export const useStore = create<AppState>()(
           systemPrompt: previous?.systemPrompt,
         }
         get().updateSession(sessionId, { participants: [participant] })
-        if (ref.providerId !== DEMO_PROVIDER_ID) set((s) => ({ settings: { ...s.settings, defaultModel: ref } }))
+        set((s) => ({ settings: { ...s.settings, defaultModel: ref } }))
       },
 
       closeLane(id) {
@@ -686,7 +658,7 @@ export const useStore = create<AppState>()(
         const id = taken.has(preset.id) ? `${preset.id}-${newId().slice(0, 8)}` : preset.id
         const provider = providerFromPreset(preset, id)
         set((s) => ({
-          providers: [...s.providers.filter((p) => p.id !== DEMO_PROVIDER_ID), provider, ...s.providers.filter((p) => p.id === DEMO_PROVIDER_ID)],
+          providers: [...s.providers, provider],
         }))
         return id
       },
@@ -696,7 +668,6 @@ export const useStore = create<AppState>()(
       },
 
       removeProvider(id) {
-        if (id === DEMO_PROVIDER_ID) return
         set((s) => {
           const savedKeys = { ...s.savedKeys }
           delete savedKeys[id]
@@ -845,16 +816,15 @@ export const useStore = create<AppState>()(
   ),
 )
 
-/** Unused demo-only lanes switch to the first real model after a key is saved. */
+/** Empty, unassigned lanes adopt the first available model after setup. */
 function adoptRealModel() {
   const state = useStore.getState()
   const ref = defaultModelRef(state)
-  if (!ref || ref.providerId === DEMO_PROVIDER_ID) return
+  if (!ref) return
   const ids = state.conversations[state.activeConversationId ?? '']?.sessionIds ?? []
   for (const id of ids) {
     const session = state.sessions[id]
-    const placeholder = !session?.participants[0] || session.participants[0].providerId === DEMO_PROVIDER_ID
-    if (session && session.messages.length === 0 && placeholder) state.setChatModel(id, ref)
+    if (session && session.messages.length === 0 && !session.participants[0]) state.setChatModel(id, ref)
   }
 }
 

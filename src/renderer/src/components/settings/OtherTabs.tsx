@@ -20,9 +20,6 @@ export function FeaturesTab() {
       <SettingRow title="回复对比" description="同时发送后，可并排对比回复、速度、长度和用词差异。">
         <Switch label="回复对比" checked={features.compare} disabled={!features.broadcast} onChange={(v) => updateFeatures({ compare: v })} />
       </SettingRow>
-      <SettingRow title="演示模型" description="本地模拟模型，无需 API Key，也不会发起网络请求。">
-        <Switch label="演示模型" checked={features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
-      </SettingRow>
     </div>
   )
 }

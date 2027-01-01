@@ -4,8 +4,6 @@ import { isAbortError } from './http'
 import { newId } from './platform'
 import { autoTitle as titleFromText, chatTurns, estimateTokens, systemPromptFor } from './prompt'
 import { adapterFor } from './providers'
-import { DEMO_COMPARE_PROMPT } from './providers/demo'
-import { DEMO_MODELS, DEMO_PROVIDER_ID } from './providers/presets'
 import { ProviderError, type ChatResult } from './providers/types'
 import type { Attachment, Participant } from './types'
 
@@ -235,14 +233,4 @@ async function generate(sessionId: string, participant: Participant, signal: Abo
       })
     }
   }
-}
-
-/** Opens a local, deterministic-configuration demo without any network request. */
-export function startDemo() {
-  const state = store()
-  state.updateFeatures({ demoProvider: true, broadcast: true, compare: true })
-  const refs = DEMO_MODELS.map((m) => ({ providerId: DEMO_PROVIDER_ID, modelId: m.id }))
-  const conversationId = state.createConversation(refs)
-  const ids = store().conversations[conversationId].sessionIds
-  sendPrompt(DEMO_COMPARE_PROMPT, ids)
 }

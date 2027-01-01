@@ -1,4 +1,4 @@
-export type ProviderKind = 'anthropic' | 'openai' | 'demo'
+export type ProviderKind = 'anthropic' | 'openai'
 export type OpenAIProtocol = 'chat-completions' | 'responses'
 
 export interface ModelInfo {
@@ -149,8 +149,6 @@ export interface FeatureFlags {
   broadcast: boolean
   /** Side-by-side comparison of the replies to a broadcast. */
   compare: boolean
-  /** Simulated models that need no API key. */
-  demoProvider: boolean
 }
 
 export interface Settings {

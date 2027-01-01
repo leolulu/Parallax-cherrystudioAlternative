@@ -4,7 +4,7 @@ import { normalizeBaseUrl } from '../../../../shared/provider-url'
 import { removeKey, saveKey } from '../../lib/keys'
 import { openExternal, runtime } from '../../lib/platform'
 import { adapterFor } from '../../lib/providers'
-import { DEMO_PROVIDER_ID, availablePresets, presetFor } from '../../lib/providers/presets'
+import { availablePresets, presetFor } from '../../lib/providers/presets'
 import type { MaxTokensParam, OpenAIProtocol, ProviderConfig } from '../../lib/types'
 import { providerReady, useStore } from '../../store'
 import { Button, MenuItem, Popover, SettingRow, Switch, cn, inputClass } from '../ui'
@@ -17,7 +17,6 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
   const removeProvider = useStore((s) => s.removeProvider)
   const refreshKeys = useStore((s) => s.refreshKeys)
   const setProviderModels = useStore((s) => s.setProviderModels)
-  const updateFeatures = useStore((s) => s.updateFeatures)
   const preset = presetFor(provider)
   const hasKey = provider.id in savedKeys
   const lockedBaseUrl = savedKeys[provider.id]
@@ -31,20 +30,6 @@ function ProviderEditor({ provider }: { provider: ProviderConfig }) {
     setKeyDraft('')
     setStatus(null)
   }, [provider.id, provider.baseUrl])
-
-  if (provider.kind === 'demo') {
-    return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold">{provider.name}</h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted">三个本地模拟模型，无需联网即可体验独立上下文、同时发送、回复对比和附件。</p>
-        </div>
-        <SettingRow title="显示演示模型" description="接入真实服务商后可关闭。">
-          <Switch label="显示演示模型" checked={settings.features.demoProvider} onChange={(v) => updateFeatures({ demoProvider: v })} />
-        </SettingRow>
-      </div>
-    )
-  }
 
   const fetchModels = async (target: ProviderConfig = provider) => {
     setBusy('models')
@@ -253,7 +238,7 @@ export function ProvidersTab() {
     if (requested) setSelectedId(requested)
   }, [requested])
 
-  const selected = useMemo(() => providers.find((p) => p.id === selectedId) ?? providers.find((p) => p.kind !== 'demo') ?? providers[0], [providers, selectedId])
+  const selected = useMemo(() => providers.find((p) => p.id === selectedId) ?? providers[0], [providers, selectedId])
 
   return (
     <div className="flex h-full min-h-0">
@@ -263,7 +248,7 @@ export function ProvidersTab() {
             const ready = providerReady({ savedKeys, settings }, provider)
             return (
               <button key={provider.id} type="button" onClick={() => setSelectedId(provider.id)} className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm', selected?.id === provider.id ? 'bg-hover' : 'hover:bg-hover')}>
-                <span className={cn('size-2 shrink-0 rounded-full', !provider.enabled || (provider.id === DEMO_PROVIDER_ID && !settings.features.demoProvider) ? 'bg-line' : ready ? 'bg-ok' : 'bg-warn')} />
+                <span className={cn('size-2 shrink-0 rounded-full', !provider.enabled ? 'bg-line' : ready ? 'bg-ok' : 'bg-warn')} />
                 <span className="min-w-0 flex-1 truncate">{provider.name}</span>
               </button>
             )
@@ -282,7 +267,7 @@ export function ProvidersTab() {
       </div>
       <div className="min-w-0 flex-1 overflow-y-auto p-6">
         {runtime !== 'desktop' && (
-          <div className="mb-5 rounded-xl border border-line bg-sidebar px-4 py-3 text-[13px] leading-relaxed text-muted">浏览器预览仅供体验本地演示。Windows 桌面版使用 DPAPI 保存 API Key；此预览不会将 API Key 保存到 localStorage。</div>
+          <div className="mb-5 rounded-xl border border-line bg-sidebar px-4 py-3 text-[13px] leading-relaxed text-muted">浏览器预览仅供界面检查，真实模型请求需要使用 Windows 桌面版。Windows 桌面版使用 DPAPI 保存 API Key；此预览不会将 API Key 保存到 localStorage。</div>
         )}
         {selected ? <ProviderEditor key={selected.id} provider={selected} /> : <p className="text-sm text-muted">暂无服务商。</p>}
       </div>

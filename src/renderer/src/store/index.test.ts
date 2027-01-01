@@ -76,6 +76,61 @@ describe('Chinese font preset', () => {
   })
 })
 
+describe('model setup', () => {
+  it('starts with an unassigned lane when no provider is ready', async () => {
+    useStore.setState({
+      conversations: {},
+      sessions: {},
+      providers: [],
+      settings: { ...DEFAULT_SETTINGS, features: { ...DEFAULT_SETTINGS.features } },
+      savedKeys: {},
+      activeConversationId: null,
+      focusedPane: null,
+    })
+
+    await useStore.getState().finishHydration()
+    const state = useStore.getState()
+    const ids = state.conversations[state.activeConversationId!].sessionIds
+    expect(ids).toHaveLength(1)
+    expect(state.sessions[ids[0]].participants).toEqual([])
+    expect(state.sessions[ids[0]].messages).toEqual([])
+  })
+
+  it('adopts a fetched model only in empty unassigned lanes of the active conversation', () => {
+    const state = useStore.getState()
+    const active = state.createConversation()
+    const emptyId = useStore.getState().conversations[active].sessionIds[0]
+    state.updateSession(emptyId, { participants: [] })
+    const selectedId = state.addLane({ providerId: 'p', modelId: 'b' })
+    const nonemptyId = state.addLane({ providerId: 'p', modelId: 'c' })
+    state.updateSession(nonemptyId, {
+      participants: [],
+      messages: [{ id: 'question', role: 'user', content: 'Keep my question', createdAt: 1 }],
+    })
+    state.updateSession('one', { participants: [], messages: [] })
+
+    state.setProviderModels('p', [{ id: 'fetched' }])
+    const next = useStore.getState()
+    expect(next.sessions[emptyId].participants[0]).toMatchObject({ providerId: 'p', modelId: 'fetched' })
+    expect(next.settings.defaultModel).toEqual({ providerId: 'p', modelId: 'fetched' })
+    expect(next.sessions[selectedId].participants[0].modelId).toBe('b')
+    expect(next.sessions[nonemptyId].participants).toEqual([])
+    expect(next.sessions[nonemptyId].messages[0].content).toBe('Keep my question')
+    expect(next.sessions.one.participants).toEqual([])
+  })
+
+  it('retains automatic selection after credentials refresh for a keyless local provider', async () => {
+    useStore.setState({ providers: [{ ...provider, baseUrl: 'http://localhost:11434/v1' }] })
+    const id = useStore.getState().createConversation()
+    const sessionId = useStore.getState().conversations[id].sessionIds[0]
+    useStore.getState().updateSession(sessionId, { participants: [] })
+
+    await useStore.getState().refreshKeys()
+    expect(useStore.getState().sessions[sessionId].participants[0]).toMatchObject({ providerId: 'p', modelId: 'a' })
+    expect(useStore.getState().sessions[sessionId].messages).toEqual([])
+  })
+})
+
 describe('New Chat', () => {
   it('creates one independent lane per selected model', () => {
     const id = useStore.getState().createConversation([

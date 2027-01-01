@@ -6,7 +6,6 @@ import { Sidebar } from './components/Sidebar'
 import { Logo } from './components/ui'
 import { UpdatePrompt } from './components/UpdateCenter'
 import { Workspace } from './components/Workspace'
-import { startDemo } from './lib/engine'
 import { useStore } from './store'
 
 const params = new URLSearchParams(window.location.search)
@@ -52,8 +51,6 @@ function useShortcuts() {
   }, [])
 }
 
-let demoStarted = false
-
 export default function App() {
   const hydrated = useStore((s) => s.hydrated)
   const fontPreset = useStore((s) => s.settings.fontPreset)
@@ -63,17 +60,6 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.fontPreset = fontPreset
   }, [fontPreset])
-
-  // ?demo=compare opens local simulated lanes without network access.
-  useEffect(() => {
-    if (!hydrated || demoStarted) return
-    const demo = params.get('demo')
-    if (demo === 'compare') {
-      demoStarted = true
-      if (params.has('nosidebar') && useStore.getState().sidebarOpen) useStore.getState().toggleSidebar()
-      startDemo()
-    }
-  }, [hydrated])
 
   if (!hydrated) {
     return (
