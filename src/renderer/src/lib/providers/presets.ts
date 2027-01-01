@@ -169,7 +169,7 @@ export const PRESETS: ProviderPreset[] = [
     requiresKey: true,
     description: '任何兼容 OpenAI Chat Completions 或 Responses API 的服务。',
     browserSupport: 'unknown',
-    defaults: { includeUsage: false, maxTokensParam: 'none', protocol: 'chat-completions', supportsImages: false },
+    defaults: { includeUsage: false, maxTokensParam: 'none', protocol: 'chat-completions', supportsImages: true },
   },
   {
     id: 'custom-anthropic',
